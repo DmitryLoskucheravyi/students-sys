@@ -111,18 +111,15 @@ export function courseList(directions = [], max = 4) {
 export function faqItems(site) {
   const price = priceFacts(site?.plans);
   const list = courseList(site?.directions, 6);
-  // вік з карток курсів: «Для 6–9 — Комп’ютерна грамотність, для 7–11 — Scratch, далі ШІ, Python…»
-  const short = (d) => d.title.split(':')[0].replace(/ з нуля$/, '');
-  const [a, b, ...rest] = SITE_DIRECTIONS;
+  // вік з карток курсів, щоб не розходився з сайтом
   const minAge = Math.min(...SITE_DIRECTIONS.map((d) => d.ages[0]));
   const maxAge = Math.max(...SITE_DIRECTIONS.map((d) => d.ages[1]));
-  const byAge = `Для ${a.ages.join('–')} — ${short(a).toLowerCase()}, для ${b.ages.join('–')} — ${short(b)}, далі ${[...new Set(rest.map(short))].join(', ')}`;
   const lessons = (site?.plans ?? []).map((p) => Number(p.lessons_count)).filter((n) => n > 0);
   const pack = lessons.length > 1 ? `пакет від ${Math.min(...lessons)} до ${Math.max(...lessons)} занять` : 'пакет занять';
   return [
     {
       q: 'З якого віку?',
-      a: `${minAge}–${maxAge} років. ${byAge}.`,
+      a: `${minAge}–${maxAge} років.`,
     },
     {
       q: 'Як проходять заняття?',
