@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Atom, Braces, Clapperboard, Database, FileCode, Flag, Folder, Image, Keyboard, Lightbulb, MousePointerClick,
+  ArrowRight, Atom, Braces, Clapperboard, Database, FileCode, Flag, Folder, Image, Keyboard, Lightbulb, MousePointerClick,
   Puzzle, Repeat, Server, ShieldCheck,
 } from 'lucide-react';
 import { useLead } from './ctx.js';
@@ -160,7 +160,6 @@ export function CourseCard({ d, all, eager = false }) {
           <span className="cc-tag cc-level">{LEVELS[d.level]}</span>
           {d.isNew && <span className="cc-new">Нове!</span>}
         </p>
-        {d.level === 'next' && d.prerequisite && <p className="cc-pre">{d.prerequisite}</p>}
         <h3 className="cc-title">{d.titleMain}{d.titleAccent && <> <em>{d.titleAccent}</em></>}</h3>
         <p className="cc-desc">{d.summary}</p>
         <ul className="cc-chips">
@@ -173,7 +172,7 @@ export function CourseCard({ d, all, eager = false }) {
         <div className="cc-actions">
           <button type="button" className="cc-go" aria-label={`Записати дитину на курс ${d.title}`} onClick={() => lead(`Курс: ${d.title}`)}>{d.ctaLabel}</button>
           {/* розтягнуте посилання: його ::after накриває картку (крім сцени й кнопки) */}
-          <Link to={directionPath(d, all)} className="cc-more">Програма курсу<span aria-hidden="true">→</span></Link>
+          <Link to={directionPath(d, all)} className="cc-more">Програма курсу<ArrowRight aria-hidden="true" size={18} strokeWidth={2.6} /></Link>
         </div>
       </div>
     </article>

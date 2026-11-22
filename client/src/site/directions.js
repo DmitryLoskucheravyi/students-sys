@@ -2,7 +2,7 @@
  * Напрямки сайту — у коді, не в кабінеті: картка, чипи й програма задані тут.
  * Форма та сама, що колись приходила з API (seo.js, сторінка курсу, пререндер працюють із нею без змін):
  * { id, slug, title, summary, courses: [{ id, title, steps: [{ id, title, description, topics }] }], steps }.
- * Картка (direction.jsx) бере звідси: ages, level, prerequisite (лише для «Продовження»), titleMain/titleAccent,
+ * Картка (direction.jsx) бере звідси: ages, level, titleMain/titleAccent,
  * summary (для батьків: що дитина вмітиме), chips (2 теми) + result (фінальний проєкт або результат), ctaLabel,
  * look (кольори), scene (3D-сцена в scene/), mascotFace. Порядок — за віком, від молодших до старших.
  */
@@ -104,7 +104,7 @@ export const SITE_DIRECTIONS = [
     ages: [6, 9],
     level: 'start',
     summary: 'Дитина навчиться впевнено друкувати, зберігати свої малюнки в папки й безпечно користуватися інтернетом. Усе через гру, без нудних пояснень.',
-    chips: [['keyboard', 'Друк на клавіатурі'], ['folder', 'Файли й папки']],
+    chips: [['keyboard', 'Друк'], ['folder', 'Файли']],
     result: { kind: 'result', label: 'безпечний інтернет' },
     ctaLabel: CTA,
     look: { bg: '#E4EEFC', accent: '#1F5FC4', ink: '#13203B', muted: '#3A4763', onAccent: '#fff' },
@@ -122,7 +122,7 @@ export const SITE_DIRECTIONS = [
     ages: [7, 11],
     level: 'start',
     summary: 'Дитина складатиме програми з кольорових блоків, як конструктор, і оживить власного героя. Це перший крок у програмуванні, ще без складного коду.',
-    chips: [['puzzle', 'Блоки й алгоритми'], ['clapperboard', 'Мультики']],
+    chips: [['puzzle', 'Алгоритми'], ['clapperboard', 'Мультики']],
     result: { kind: 'project', label: 'своя гра' },
     ctaLabel: CTA,
     look: { bg: '#FFF1C7', accent: '#7B3FD1', ink: '#2A1B3D', muted: '#54452F', onAccent: '#fff' },
@@ -141,7 +141,7 @@ export const SITE_DIRECTIONS = [
     ages: [9, 14],
     level: 'start',
     summary: 'Дитина розбереться, як «думає» штучний інтелект, і навчиться створювати картинки й відео за власним описом. Розумно й безпечно.',
-    chips: [['lightbulb', 'Як працює ШІ'], ['image', 'Картинки з тексту']],
+    chips: [['lightbulb', 'Як працює ШІ'], ['image', 'Картинки']],
     result: { kind: 'project', label: 'мультфільм' },
     ctaLabel: CTA,
     look: { bg: '#FDE6EF', accent: '#B8336A', ink: '#2B1622', muted: '#4A3A44', onAccent: '#fff' },
@@ -160,8 +160,8 @@ export const SITE_DIRECTIONS = [
     ages: [10, 15],
     level: 'start',
     summary: 'Перша справжня мова програмування. Дитина пройде шлях від першого рядка коду до власної гри, яку не соромно показати друзям.',
-    chips: [['repeat', 'Змінні й цикли'], ['braces', 'Функції']],
-    result: { kind: 'project', label: 'гра на Python' },
+    chips: [['repeat', 'Цикли'], ['braces', 'Функції']],
+    result: { kind: 'project', label: 'своя гра' },
     ctaLabel: CTA,
     look: { bg: '#2E2A8C', bg2: '#4B2A8C', accent: '#FFD43B', ink: '#FFFFFF', muted: '#DCD8F7', onAccent: '#1D1733', dark: true },
     scene: 'island',
@@ -197,10 +197,9 @@ export const SITE_DIRECTIONS = [
     titleAccent: 'PRO',
     ages: [14, 18],
     level: 'next',
-    prerequisite: 'Для тих, хто пройшов Frontend з нуля або вже знає JavaScript',
-    summary: 'Підліток писатиме застосунки на React, TypeScript і Next.js так, як це роблять у справжніх IT-командах, і збере перший проєкт у портфоліо.',
-    chips: [['atom', 'React і Next.js'], ['shield-check', 'TypeScript']],
-    result: { kind: 'portfolio', label: 'Проєкт у портфоліо' },
+    summary: 'Дитина писатиме застосунки на React, TypeScript і Next.js так, як це роблять у справжніх IT-командах, і збере перший проєкт у портфоліо.',
+    chips: [['atom', 'React'], ['shield-check', 'TypeScript']],
+    result: { kind: 'portfolio', label: 'Портфоліо' },
     ctaLabel: CTA,
     look: { bg: '#15131D', accent: '#B9A6FF', ink: '#F5F0E9', muted: '#CBC5D8', onAccent: '#15131D', dark: true },
     scene: 'tiles',
@@ -216,10 +215,9 @@ export const SITE_DIRECTIONS = [
     titleMain: 'Backend',
     ages: [14, 18],
     level: 'next',
-    prerequisite: 'Для тих, хто вже знає основи програмування',
-    summary: 'Підліток розбереться, що працює «під капотом» застосунків, і напише власний сервер та базу даних, як у реальних продуктах.',
-    chips: [['server', 'Сервер і API'], ['database', 'Бази даних']],
-    result: { kind: 'project', label: 'свій API-сервіс' },
+    summary: 'Дитина розбереться, що працює «під капотом» застосунків, і напише власний сервер та базу даних, як у реальних продуктах.',
+    chips: [['server', 'Сервер'], ['database', 'Бази даних']],
+    result: { kind: 'project', label: 'свій сервіс' },
     ctaLabel: CTA,
     look: { bg: '#E3F5EC', accent: '#0E7A4F', ink: '#0F261C', muted: '#37503F', onAccent: '#fff' },
     scene: 'request',
@@ -231,7 +229,8 @@ export const SITE_DIRECTIONS = [
 ];
 
 /** Підпис третього чіпа: «Проєкт: своя гра», «Результат: безпечний інтернет», «Проєкт у портфоліо». */
-export const resultLabel = (r) => (r.kind === 'portfolio' ? r.label : `${r.kind === 'result' ? 'Результат' : 'Проєкт'}: ${r.label}`);
+/** Підпис на чипі результату: без «Проєкт:» — це вже каже прапорець (повний текст — в aria-label), щоб усі чипи влазили в рядок. */
+export const resultLabel = (r) => r.label.charAt(0).toUpperCase() + r.label.slice(1);
 
 /** «6–9 років» */
 export const agesLabel = ([a, b]) => `${a}–${b} років`;

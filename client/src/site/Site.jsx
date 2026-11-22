@@ -191,7 +191,7 @@ function Footer() {
       <div className="s-wrap s-foot-in">
         <div className="s-foot-brand">
           <Link to="/" aria-label="Be Smart School — на головну"><BsLogo className="is-foot" /></Link>
-          <p className="s-foot-about">Онлайн-школа програмування для дітей і підлітків.</p>
+          <p className="s-foot-about">Онлайн-школа програмування для дітей.</p>
           <Socials className="is-foot" />
         </div>
         {dirs.length > 0 && (

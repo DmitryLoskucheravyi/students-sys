@@ -1,6 +1,6 @@
 /* ═════════ Картка курсу (direction.jsx; 3D-сцени — scene/) ═════════
    Кольори — змінні на корені картки: --card-bg, --card-accent, --card-ink, --card-muted, --card-on-accent.
-   Порядок блоків: сцена → вік і рівень → [передумова] → назва → опис → чипи → «Записати дитину» → «Програма курсу →».
+   Порядок блоків: сцена → вік і рівень → назва → опис → чипи → «Записати дитину» → «Програма курсу →».
    Телефон (база) → планшет ≥640: горизонтальна картка, сцена ліворуч → десктоп ≥1024: вертикальна, 3 в ряд. */
 
 .cc {
@@ -35,18 +35,19 @@
 .cc.is-dark .cc-level { background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35); }
 .cc-new { margin-left: auto; padding: 5px 12px; border-radius: 10px; rotate: -6deg; background: #ffd43b; color: #1d1733;
   font: 900 14px/1 'Nunito Variable', var(--body); box-shadow: 0 3px 0 rgb(0 0 0 / 0.16); }
-.cc-pre { color: var(--card-muted); font-size: 14px; line-height: 1.35; }
 .cc-title { font: 900 30px/34px 'Nunito Variable', var(--body); letter-spacing: -0.02em; text-wrap: balance; color: var(--card-ink); }
 .cc-title em { font-style: normal; color: var(--card-accent); }
 .cc-desc { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; /* тексти ~140 символів на 360–390 px займають 4 рядки */
   color: var(--card-muted); font-size: 15px; line-height: 1.45; text-wrap: pretty; }
 
 /* ───── чипи-пігулки: 2 теми + результат (залитий акцентом, прапорець ліворуч) ───── */
-.cc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
-.cc-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
+.cc-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.cc-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 999px; white-space: nowrap;
   background: rgb(255 255 255 / 0.7); color: var(--card-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 15%, transparent);
-  font: 600 13px/1 'Onest Variable', var(--body); transition: translate 0.2s ease-out; }
-.cc-chip svg { flex: none; width: 14px; height: 14px; color: var(--card-accent); }
+  font: 600 12px/1 'Onest Variable', var(--body); transition: translate 0.2s ease-out; }
+.cc-chip svg { flex: none; width: 12px; height: 12px; color: var(--card-accent); }
+.cc-chip:not(.is-result) svg { display: none; }
+@media (min-width: 400px) { .cc-chip:not(.is-result) svg { display: block; } }
 .cc.is-dark .cc-chip { background: color-mix(in srgb, var(--card-bg) 92%, #fff); }
 .cc .cc-chip.is-result { background: var(--card-accent); color: var(--card-on-accent); box-shadow: none; }
 .cc .cc-chip.is-result svg { color: var(--card-on-accent); }
@@ -57,14 +58,14 @@
   background: var(--card-accent); color: var(--card-on-accent); font: 700 16px/1 'Onest Variable', var(--body);
   box-shadow: 0 4px 0 color-mix(in srgb, var(--card-accent) 62%, #000); transition: translate 0.08s, box-shadow 0.08s, filter 0.2s; }
 .cc-go:active { translate: 0 4px; box-shadow: 0 0 0 color-mix(in srgb, var(--card-accent) 62%, #000); }
-.cc-more { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--card-accent); font: 700 16px/1 'Onest Variable', var(--body); border-radius: 6px; }
-.cc-more > span { transition: translate 0.2s ease-out; }
+.cc-more { display: inline-flex; align-items: center; gap: 4px; padding-right: 6px; white-space: nowrap; color: var(--card-accent); font: 700 16px/1 'Onest Variable', var(--body); border-radius: 6px; }
+.cc-more > svg { flex: none; overflow: visible; transition: translate 0.2s ease-out; }
 .cc-more::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .cc-go:focus-visible, .cc-more:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 3px; }
 @media (hover: hover) {
   .cc:hover { translate: 0 -4px; box-shadow: 0 22px 48px color-mix(in srgb, var(--card-accent) 22%, transparent); }
   .cc.is-dark:hover { box-shadow: 0 22px 48px rgb(23 21 30 / 0.32); }
-  .cc:hover .cc-more > span { translate: 4px 0; }
+  .cc:hover .cc-more > svg { translate: 4px 0; }
   .cc-go:hover { filter: brightness(1.08); }
 }
 
@@ -109,11 +110,9 @@
   .cc-tag { height: 28px; font-size: 14px; }
   .cc-title { font-size: 34px; line-height: 38px; }
   .cc-desc { font-size: 16px; }
-  .cc-chips { gap: 8px; }
-  .cc-chip { height: 36px; padding: 0 14px; gap: 7px; font-size: 14px; }
-  .cc-chip svg { width: 16px; height: 16px; }
-  .cc-actions { grid-auto-flow: column; justify-content: start; align-items: center; gap: 24px; margin-top: 6px; }
-  .cc-go { width: auto; min-width: 220px; }
+  .cc-chips { gap: 5px; }
+  .cc-chip { height: 28px; padding: 0 10px; gap: 5px; }
+  .cc-actions { margin-top: 6px; }
   .cc-filter { width: fit-content; height: 48px; position: static; margin-bottom: 24px; }
   .cc-filter button { flex: none; padding: 0 18px; font-size: 15px; }
   .cc-filter-label { font-size: 15px; padding: 0 8px 0 14px; }
@@ -123,13 +122,11 @@
 /* ═════════ Десктоп ≥1024: вертикальна картка, 3 в ряд, однакова висота, кнопка внизу ═════════ */
 @media (min-width: 1024px) {
   .cc { --pad: 24px; display: flex; }
-  .cc-scene { height: auto; min-height: 0; aspect-ratio: 4 / 3; max-height: 280px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; }
+  .cc-scene { height: auto; min-height: 0; aspect-ratio: 16 / 10; max-height: 230px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; }
   .cc-body { padding: 16px 0 0; justify-content: flex-start; }
   .cc-title { font-size: 30px; line-height: 34px; }
-  .cc-chip { height: 40px; padding: 0 16px; gap: 8px; font-size: 15px; }
-  .cc-chip svg { width: 18px; height: 18px; }
-  .cc-actions { grid-auto-flow: row; justify-content: stretch; justify-items: center; gap: 12px; }
-  .cc-go { width: 100%; min-width: 0; }
+  /* margin-top: auto — кнопка внизу картки, без порожнечі під посиланням (планшетне правило ставить 6px) */
+  .cc-actions { margin-top: auto; padding-top: 14px; }
   .s-dir-track { grid-auto-columns: calc((100% - 48px) / 3); column-gap: 24px; }
   .cc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -139,7 +136,7 @@
 
 /* ═════════ «Зменшити рух»: нічого не рухається ═════════ */
 @media (prefers-reduced-motion: reduce) {
-  .cc, .cc-fold, .cc-more > span, .cc-go, .cc-chip, .cc-filter button, .cc-poster { transition: none; }
+  .cc, .cc-fold, .cc-more > svg, .cc-go, .cc-chip, .cc-filter button, .cc-poster { transition: none; }
   .cc:hover { translate: none; }
   .cc.is-pre { opacity: 1; transform: none; }
 }

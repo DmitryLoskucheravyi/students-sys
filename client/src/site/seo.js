@@ -11,8 +11,8 @@ import { SITE_DIRECTIONS } from './directions.js';
 export const SITE_URL = String(import.meta.env?.VITE_SITE_URL || 'https://besmart-edu.vercel.app').replace(/\/+$/, '');
 export const SCHOOL = 'Be Smart School';
 /** Одна назва й один опис школи всюди: сайт, соцмережі, каталоги. Так пошуковики й ШІ впізнають школу як одну сутність. */
-export const SCHOOL_TAGLINE = 'Онлайн-школа програмування для дітей і підлітків';
-export const SCHOOL_ABOUT = 'Be Smart School — онлайн-школа програмування для дітей і підлітків від 6 років. '
+export const SCHOOL_TAGLINE = 'Онлайн-школа програмування для дітей';
+export const SCHOOL_ABOUT = 'Be Smart School — онлайн-школа програмування для дітей від 6 років. '
   + 'Заняття наживо з викладачем, індивідуально або в групі до 6 учнів, домашні завдання з перевіркою і кабінет, де батьки бачать прогрес.';
 export const OG_IMAGE = '/og.png';
 /** Ключ IndexNow (Bing та інші): публічний за задумом, лежить у корені сайту як /<ключ>.txt. */
@@ -239,7 +239,7 @@ export function courseJsonLd(course, site, path, description) {
     url: abs(path),
     inLanguage: 'uk',
     provider: { '@id': ORG_ID },
-    audience: { '@type': 'EducationalAudience', educationalRole: 'student', audienceType: 'Діти й підлітки' },
+    audience: { '@type': 'EducationalAudience', educationalRole: 'student', audienceType: 'Діти' },
     ...(topics.length && { teaches: topics.slice(0, 30), syllabusSections: topics.slice(0, 30).map((name) => ({ '@type': 'Syllabus', name })) }),
     ...(course.cover && { image: abs(`/api/site/images/${course.cover}`) }),
     hasCourseInstance: [{ '@type': 'CourseInstance', courseMode: 'online', inLanguage: 'uk' }],
@@ -250,7 +250,7 @@ export function courseJsonLd(course, site, path, description) {
 export function courseListJsonLd(directions) {
   return {
     '@type': 'ItemList',
-    name: 'Курси програмування для дітей і підлітків',
+    name: 'Курси програмування для дітей',
     itemListElement: directions.map((d, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -258,7 +258,7 @@ export function courseListJsonLd(directions) {
         '@type': 'Course',
         name: d.title,
         url: abs(directionPath(d, directions)),
-        description: d.summary || `Онлайн-курс ${d.title} для дітей і підлітків у ${SCHOOL}.`,
+        description: d.summary || `Онлайн-курс ${d.title} для дітей у ${SCHOOL}.`,
         provider: { '@id': ORG_ID },
       },
     })),
@@ -319,7 +319,7 @@ export function homeMeta(site) {
   return makeMeta({
     title: null,
     path: '/',
-    description: `Курси програмування для дітей і підлітків онлайн${list ? `: ${list}` : ''}. Заняття з викладачем індивідуально або в групі до 6 учнів. Пробне заняття безкоштовно.`,
+    description: `Курси програмування для дітей онлайн${list ? `: ${list}` : ''}. Заняття з викладачем індивідуально або в групі до 6 учнів. Пробне заняття безкоштовно.`,
   });
 }
 
@@ -327,9 +327,9 @@ export function coursesMeta(site) {
   const dirs = site?.directions ?? [];
   const list = courseList(dirs, 4);
   return makeMeta({
-    title: 'Курси програмування для дітей і підлітків онлайн',
+    title: 'Курси програмування для дітей онлайн',
     path: '/courses',
-    description: `${list ? `${list}: ` : ''}онлайн-курси програмування для дітей і підлітків з викладачем. Програма за темами, домашні з перевіркою, сертифікат. Пробне заняття безкоштовно.`,
+    description: `${list ? `${list}: ` : ''}онлайн-курси програмування для дітей з викладачем. Програма за темами, домашні з перевіркою, сертифікат. Пробне заняття безкоштовно.`,
     jsonLd: [breadcrumbs([['Курси', '/courses']]), ...(dirs.length ? [courseListJsonLd(dirs)] : [])],
   });
 }
@@ -340,7 +340,7 @@ export function courseDescription(course) {
   // «Етап 1. Основи мови» → «Основи мови»: нумерація програми в описі лише заважає
   const steps = course.courses.flatMap((c) => c.steps.map((s) => s.title.replace(/^(етап|крок|модуль|тема|урок|частина)?\s*\d+[.:)]?\s*/i, '').trim()));
   const n = steps.length;
-  return `Онлайн-курс ${course.title} для дітей і підлітків${n ? `: ${topicsWord(n)}, серед них ${steps.slice(0, 3).join(', ')}` : ''}. `
+  return `Онлайн-курс ${course.title} для дітей${n ? `: ${topicsWord(n)}, серед них ${steps.slice(0, 3).join(', ')}` : ''}. `
     + 'Заняття з викладачем, домашні з перевіркою, сертифікат. Пробне заняття безкоштовно.';
 }
 
@@ -349,7 +349,7 @@ export function courseMeta(course, site) {
   const path = directionPath(course, all.some((d) => d.id === course.id) ? all : [...all, course]);
   const description = courseDescription(course);
   return makeMeta({
-    title: `${course.title}: онлайн-курс для дітей і підлітків`,
+    title: `${course.title}: онлайн-курс для дітей`,
     path,
     description,
     image: course.cover ? `/api/site/images/${course.cover}` : undefined,
@@ -365,7 +365,7 @@ export function pricesMeta(site) {
     path: '/prices',
     description: price
       ? `Вартість занять з програмування для дітей: від ${price.minText} за заняття в абонементі, разове заняття — ${price.maxText}. Онлайн з викладачем. Пробне заняття безкоштовно.`
-      : 'Вартість занять з програмування для дітей і підлітків онлайн. Абонементи на кілька занять: що більше занять, то дешевше кожне. Пробне заняття безкоштовно.',
+      : 'Вартість занять з програмування для дітей онлайн. Абонементи на кілька занять: що більше занять, то дешевше кожне. Пробне заняття безкоштовно.',
     jsonLd: [breadcrumbs([['Ціни', '/prices']]), ...(plans.length ? [pricesJsonLd(plans)] : [])],
   });
 }
@@ -375,7 +375,7 @@ export function reviewsMeta(site) {
   return makeMeta({
     title: 'Відгуки батьків і учнів',
     path: '/reviews',
-    description: `Відгуки батьків і учнів про онлайн-курси програмування ${SCHOOL}: як навчаються діти й підлітки, що вони створюють і чого досягають.`,
+    description: `Відгуки батьків і учнів про онлайн-курси програмування ${SCHOOL}: як навчаються діти, що вони створюють і чого досягають.`,
     noindex: site ? reviews.length === 0 : false,
     jsonLd: [breadcrumbs([['Відгуки', '/reviews']]), ...(reviews.length ? [reviewsJsonLd(reviews)] : [])],
   });
@@ -386,7 +386,7 @@ export function projectsMeta(site) {
   return makeMeta({
     title: 'Проєкти учнів: сайти, ігри й застосунки',
     path: '/projects',
-    description: `Що створюють учні ${SCHOOL} на курсах програмування: сайти, ігри, боти й застосунки. Справжні проєкти дітей і підлітків.`,
+    description: `Що створюють учні ${SCHOOL} на курсах програмування: сайти, ігри, боти й застосунки. Справжні проєкти дітей.`,
     // Порожня сторінка — «тонкий» контент: не індексуємо, доки не зʼявляться проєкти
     noindex: site ? projects.length === 0 : false,
     jsonLd: [breadcrumbs([['Проєкти учнів', '/projects']])],
@@ -413,7 +413,7 @@ export function privacyMeta() {
 }
 
 export function notFoundMeta(title = 'Сторінку не знайдено') {
-  return makeMeta({ title, path: null, description: `${title}. Перегляньте курси програмування для дітей і підлітків у ${SCHOOL}.`, noindex: true });
+  return makeMeta({ title, path: null, description: `${title}. Перегляньте курси програмування для дітей у ${SCHOOL}.`, noindex: true });
 }
 
 /* ───────── Голова сторінки (для збірки) ───────── */
@@ -503,7 +503,7 @@ export function llmsTxt(site, courses = []) {
     '## Головне',
     '',
     '- Формат: онлайн, наживо з викладачем; індивідуально або в групі до 6 учнів.',
-    '- Вік: діти й підлітки від 6 років. Навчання з нуля.',
+    '- Вік: діти від 6 років. Навчання з нуля.',
     '- Як навчаємо: роадмап тем, домашні завдання з перевіркою, тест після кожної теми, кабінет учня, у якому батьки бачать прогрес.',
     '- Наприкінці курсу: власні проєкти в портфоліо і сертифікат.',
     '- Перше пробне заняття безкоштовне.',
@@ -514,7 +514,7 @@ export function llmsTxt(site, courses = []) {
     ...(dirs.length
       ? dirs.map((d) => {
         const full = courses.find((x) => x.id === d.id);
-        const desc = full ? courseDescription(full) : (d.summary || `Онлайн-курс ${d.title} для дітей і підлітків.`);
+        const desc = full ? courseDescription(full) : (d.summary || `Онлайн-курс ${d.title} для дітей.`);
         return `- [${d.title}](${abs(directionPath(d, dirs))}): ${clip(desc, 200)}`;
       })
       : [`- [Усі курси](${abs('/courses')})`]),

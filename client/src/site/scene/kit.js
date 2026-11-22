@@ -63,3 +63,18 @@ export const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export const easeOut = (x) => 1 - (1 - clamp01(x)) ** 3;
 /** 0 → 1 → 0 за час d, починаючи з t0 */
 export const bump = (t, t0, d) => { const k = (t - t0) / d; return k < 0 || k > 1 ? 0 : Math.sin(Math.PI * k); };
+
+/**
+ * Де курсор на сторінці (clientX/Y) — для погляду книжки. Один слухач на весь сайт, лише для миші;
+ * has = false, поки мишу ще не рухали (тоді книжка дивиться прямо).
+ */
+export const cursor = { x: 0, y: 0, has: false };
+let cursorOn = false;
+export function trackCursor() {
+  if (cursorOn || typeof window === 'undefined') return;
+  cursorOn = true;
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    cursor.x = e.clientX; cursor.y = e.clientY; cursor.has = true;
+  }, { passive: true });
+}

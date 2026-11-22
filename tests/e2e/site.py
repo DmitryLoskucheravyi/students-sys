@@ -137,9 +137,9 @@ with sync_playwright() as pw:
     check("курси сайту — напрямки з коду, від молодших до старших", "Комп’ютерна грамотність" in g.locator(".cc").first.inner_text() and "Backend" in g.locator(".cc").last.inner_text())
     first = g.locator(".cc").first
     check("картка: вік, «З нуля» і 3 чипи з результатом", "6–9 років" in first.locator(".cc-age").inner_text() and "З нуля" in first.locator(".cc-level").inner_text()
-          and first.locator(".cc-chips li").count() == 3 and "Результат: безпечний інтернет" in first.locator(".cc-chip.is-result").inner_text())
+          and first.locator(".cc-chips li").count() == 3 and "Безпечний інтернет" in first.locator(".cc-chip.is-result").inner_text())
     check("кнопка картки — «Записати дитину» з назвою курсу", first.get_by_role("button", name="Записати дитину на курс Комп’ютерна грамотність").count() == 1)
-    check("передумова лише в курсах «Продовження»", g.locator(".cc-pre").count() == 2 and "знає основи програмування" in g.locator(".cc").last.inner_text())
+    check("без тексту передумови на картках", g.locator(".cc-pre").count() == 0)
     check("слайдер: перша стрілка вимкнена, друга — ні", g.locator(".cc-sec .s-pill-arrow").first.is_disabled() and not g.locator(".cc-sec .s-pill-arrow").nth(1).is_disabled())
     check("превʼю двох абонементів", g.locator(".s-ticket").count() == 2)
     check("на сайті лише опублікований відгук", g.locator(".s-review").count() == 1 and "Олена Тест" in g.locator(".s-review").inner_text() and "Прихований" not in g.content())

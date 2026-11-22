@@ -13,6 +13,8 @@ import { bump, easeOut, shade, textTexture } from '../kit.js';
 const LETTERS = ['Я', 'Т', 'И'];
 const X = [-1.08, 0, 1.08];
 const H = 0.5;
+/** Повторний натиск тієї ж клавіші від наведення — не частіше (інакше клавіша «тремтить» під курсором). */
+const COOLDOWN = 0.7;
 
 export default function KeysScene({ look, face, tap }) {
   const keys = useRef([]);
@@ -33,7 +35,7 @@ export default function KeysScene({ look, face, tap }) {
     const t = clock.elapsedTime;
     const s = state.current;
     if (tap !== s.tap) { s.tap = tap; press(s.next, t); s.next = (s.next + 1) % 3; }
-    if (s.queued != null) { press(s.queued, t); s.queued = null; }
+    if (s.queued != null) { if (t - s.presses[s.queued] > COOLDOWN) press(s.queued, t); s.queued = null; }
     keys.current.forEach((g, k) => {
       if (!g) return;
       const wave = Math.max(0, Math.sin(t * 2.2 - k * 0.9)) ** 6 * 0.05;
@@ -58,9 +60,15 @@ export default function KeysScene({ look, face, tap }) {
     <group>
       {X.map((x, k) => (
         <group key={x} position={[x, 0, 0]}>
-          <group ref={(el) => { keys.current[k] = el; }}
+          {/* невидима нерухома зона наведення: клавіша під курсором опускається, і якби подія була на ній самій,
+              курсор «зісковзував» би й наводився знову — клавіша й книжка смикалися б без кінця */}
+          <mesh position={[0, H / 2, 0]}
             onPointerOver={(e) => { e.stopPropagation(); setHovered(k); state.current.queued = k; }}
             onPointerOut={() => setHovered(-1)}>
+            <boxGeometry args={[1.02, H + 0.1, 1.02]} />
+            <meshBasicMaterial visible={false} />
+          </mesh>
+          <group ref={(el) => { keys.current[k] = el; }}>
             <RoundedBox args={[0.95, H, 0.95]} radius={0.16} smoothness={3} position={[0, H / 2, 0]}>
               <meshStandardMaterial color={look.accent} roughness={0.55} />
             </RoundedBox>

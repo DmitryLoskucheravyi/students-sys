@@ -56,7 +56,13 @@ export default function LayersScene({ look, face, tap }) {
   return (
     <group>
       {/* стопка трохи нахилена до камери, щоб шари читалися окремо */}
-      <group rotation-x={0.42} position={[0, 0.15, 0]} onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)}>
+      <group rotation-x={0.42} position={[0, 0.15, 0]}>
+      {/* нерухома зона наведення на висоту розкритої стопки: між розсунутими шарами курсор не «випадає»,
+          інакше стопка закривалась і відкривалась без кінця */}
+      <mesh position={[0, 0.25 + 0.62, 0]} onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)}>
+        <boxGeometry args={[W + 0.2, 2 * 0.62 + 0.3, D + 0.2]} />
+        <meshBasicMaterial visible={false} />
+      </mesh>
       {/* 0 — контент */}
       <group ref={(el) => { layers.current[0] = el; }}>
         <RoundedBox args={[W, T, D]} radius={0.03} smoothness={2}>

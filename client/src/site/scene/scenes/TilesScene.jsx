@@ -48,8 +48,12 @@ export default function TilesScene({ look, face, tap }) {
   return (
     <group>
       {TILES.map(([w, dpt, h, detail], i) => (
-        <group key={i} ref={(el) => { tiles.current[i] = el; }} position={[SLOTS[i][0], 0, SLOTS[i][1]]}
-          onPointerOver={(e) => { e.stopPropagation(); setHovered(i); }} onPointerOut={() => setHovered(-1)}>
+        <group key={i} ref={(el) => { tiles.current[i] = el; }} position={[SLOTS[i][0], 0, SLOTS[i][1]]}>
+          {/* зона наведення на всю висоту підйому: плитка піднімається, а курсор з неї не зісковзує */}
+          <mesh position={[0, (h + 0.18) / 2, 0]} onPointerOver={(e) => { e.stopPropagation(); setHovered(i); }} onPointerOut={() => setHovered(-1)}>
+            <boxGeometry args={[w, h + 0.18 + 0.1, dpt]} />
+            <meshBasicMaterial visible={false} />
+          </mesh>
           <RoundedBox args={[w, h, dpt]} radius={0.06} smoothness={2} position={[0, h / 2, 0]}>
             <meshStandardMaterial ref={(m) => { mats.current[i] = m; }} color={colors[i]} emissive={colors[i]} emissiveIntensity={0.05} roughness={0.55} />
           </RoundedBox>

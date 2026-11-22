@@ -335,7 +335,7 @@ function CourseView({ course }) {
             </ol>
           </nav>
           <DirectionIcon d={course} size={34} />
-          <h1>{course.title}{' '}<span className="s-h1-sub">онлайн-курс для дітей і підлітків</span></h1>
+          <h1>{course.title}{' '}<span className="s-h1-sub">онлайн-курс для дітей</span></h1>
           <p className="s-lead">{courseDescription(course)}</p>
           <div className="s-course-hero-actions">
             <Button className="btn-onred s-big" onClick={() => lead(`Курс: ${course.title}`)}>Записатись на курс</Button>

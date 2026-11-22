@@ -2,9 +2,11 @@
  * Точка входу 3D для карток курсів. Вантажиться окремим чанком лише в браузері й лише коли 3D дозволене
  * (direction.jsx: не «менше руху», не економія трафіку, є WebGL2, більше 2 ядер).
  */
+import { useRef } from 'react';
 import { View } from '@react-three/drei';
 import SceneCanvas from './SceneCanvas.jsx';
 import SceneRig from './SceneRig.jsx';
+import { SlotContext } from './BookMascot.jsx';
 import KeysScene from './scenes/KeysScene.jsx';
 import BlocksScene from './scenes/BlocksScene.jsx';
 import BlobScene from './scenes/BlobScene.jsx';
@@ -26,13 +28,17 @@ export const SCENES = {
 
 export function CardScene({ scene, look, face, tap, onReady }) {
   const s = SCENES[scene];
+  const slot = useRef(null);
   if (!s) return null;
   const { C } = s;
   return (
-    <View className="cc-view">
-      <SceneRig target={s.target} size={s.size} onReady={onReady}>
-        <C look={look} face={face} tap={tap} />
-      </SceneRig>
+    <View ref={slot} className="cc-view">
+      {/* провайдер усередині View: діти рендеряться в полотні, контекст ззовні туди не дійшов би */}
+      <SlotContext.Provider value={slot}>
+        <SceneRig target={s.target} size={s.size} onReady={onReady}>
+          <C look={look} face={face} tap={tap} />
+        </SceneRig>
+      </SlotContext.Provider>
     </View>
   );
 }
