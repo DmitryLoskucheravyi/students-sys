@@ -267,6 +267,47 @@ with sync_playwright() as pw:
     p.goto(f"{APP}/tests/{aid}"); p.wait_for_selector(".qr-card, .q-take"); shot(p, "q9-dark")
     c.close()
 
+    # 8б. Папки й пошук
+    m.goto(f"{APP}/homework?tab=quizzes"); m.wait_for_load_state("networkidle")
+    m.get_by_role("button", name="Нова папка").click()
+    m.locator(".modal").get_by_label("Назва папки").fill("Frontend"); m.locator(".modal").get_by_role("button", name="Створити").click(); toast(m, "Папку створено")
+    folder = m.locator(".folder-li", has_text="Frontend")
+    expect(folder).to_be_visible(); check("папка зʼявилась у списку тестів", "порожня" in folder.inner_text())
+    check("дубль назви папки відхилено", api(mc, "POST", "/quizzes/folders", data={"name": "Frontend"}).status == 409)
+    react = m.locator(".quiz-li", has_text="React: основи").first
+    react.drag_to(folder); toast(m, "Перекладено в «Frontend»")
+    expect(m.locator(".folder-li", has_text="Frontend")).to_contain_text("1 тест")
+    check("перетягнутий тест зник із загального списку", m.locator(".quiz-li:not(.folder-li)", has_text="React: основи").count() == 0)
+    shot(m, "q10-folders")
+    m.locator(".folder-li", has_text="Frontend").click()
+    expect(m.locator(".folder-head")).to_contain_text("Frontend"); check("усередині папки — її тест", m.locator(".quiz-li", has_text="React: основи").count() == 1)
+    # кнопкою з папкою — назад у загальний список
+    m.get_by_role("button", name="Перекласти «React: основи» в папку").click(); m.get_by_role("menuitem", name="Без папки").click(); toast(m, "Тест поза папками")
+    check("папка спорожніла", m.locator(".folder-empty").count() == 1)
+    m.get_by_role("button", name="Усі тести").click()
+    m.get_by_role("button", name="Перекласти «React: основи» в папку").click(); m.get_by_role("menuitem", name="Frontend").click(); toast(m, "Перекладено в «Frontend»")
+    # пошук: і папки, і тести (з підписом папки)
+    m.get_by_label("Пошук папок і тестів").fill("react")
+    hit = m.locator(".quiz-li", has_text="React: основи")
+    expect(hit).to_have_count(1); check("пошук знаходить тест у папці й показує папку", "папка «Frontend»" in hit.inner_text())
+    m.get_by_label("Пошук папок і тестів").fill("front")
+    check("пошук знаходить папку", m.locator(".folder-li", has_text="Frontend").count() == 1)
+    m.get_by_label("Пошук папок і тестів").fill("щось неіснуюче")
+    check("порожній пошук", m.get_by_text("Ні папок, ні тестів не знайдено").is_visible())
+    shot(m, "q11-search")
+    m.get_by_role("button", name="Очистити пошук").click()
+    # папки в кожного свої; чужу папку не взяти
+    fid = next(f["id"] for f in api(mc, "GET", "/quizzes/folders").json() if f["name"] == "Frontend")
+    tc, tp = new(b); login(tp, "teacher", "teacher123")
+    check("вчитель не бачить папок менеджера", api(tc, "GET", "/quizzes/folders").json() == [])
+    check("у чужу папку тест не покласти й не перейменувати", api(tc, "PATCH", f"/quizzes/folders/{fid}", data={"name": "x"}).status == 404)
+    check("учень не має доступу до папок", api(bc, "GET", "/quizzes/folders").status == 403)
+    tc.close()
+    # видалення папки повертає тести в загальний список
+    m.locator(".folder-li", has_text="Frontend").click()
+    m.get_by_role("button", name="Видалити папку").click(); m.locator(".modal").get_by_role("button", name="Видалити").click(); toast(m, "Папку видалено")
+    expect(m.locator(".quiz-li", has_text="React: основи").first).to_be_visible(); check("після видалення папки тест повернувся в список", m.locator(".folder-li").count() == 0)
+
     # 9. Видалення тесту
     m.goto(f"{APP}/quizzes/{quiz_id}"); m.wait_for_load_state("networkidle")
     m.get_by_role("button", name="Видалити тест").click(); m.locator(".modal").get_by_role("button", name="Видалити").click()

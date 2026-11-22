@@ -6,6 +6,7 @@ import { AssignmentsService } from './assignments.service.js';
 import { QuizImagesService } from './quiz-images.service.js';
 import { PublicQuizzesService } from './public-quizzes.service.js';
 import { QuizRepository } from './quiz.repository.js';
+import { QuizFoldersService } from './quiz-folders.service.js';
 
 // Публічний тест може пройти будь-хто: обмежуємо перевірки з однієї адреси.
 const publicLimit = rateLimit({
@@ -18,7 +19,7 @@ const publicLimit = rateLimit({
 
 @Module({
   controllers: [QuizzesController, NotificationsController, PublicQuizzesController],
-  providers: [QuizRepository, QuizzesService, AssignmentsService, QuizImagesService, PublicQuizzesService, NotificationsService],
+  providers: [QuizRepository, QuizzesService, QuizFoldersService, AssignmentsService, QuizImagesService, PublicQuizzesService, NotificationsService],
 })
 export class QuizzesModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

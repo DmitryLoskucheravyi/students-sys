@@ -18,7 +18,7 @@ export class QuizzesService {
 
   /** Менеджер бачить усі тести (модерація окремим списком), вчитель — власні. */
   list(user: User) {
-    return this.repo.list(user.role === 'teacher' ? user.id : null);
+    return this.repo.list(user.role === 'teacher' ? user.id : null, user.id);
   }
 
   async create(user: User, body: unknown) {

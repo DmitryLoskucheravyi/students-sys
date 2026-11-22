@@ -486,3 +486,22 @@ CREATE TABLE IF NOT EXISTS direction_courses (
   FOREIGN KEY (direction_id) REFERENCES directions(id) ON DELETE CASCADE,
   FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Папки тестів: у кожного менеджера й вчителя свої. Тест у папках одного власника — щонайбільше в одній.
+CREATE TABLE IF NOT EXISTS quiz_folders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  owner_id INT NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_quiz_folder_name (owner_id, name),
+  FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS quiz_folder_items (
+  folder_id INT NOT NULL,
+  quiz_id INT NOT NULL,
+  PRIMARY KEY (folder_id, quiz_id),
+  INDEX idx_quiz_folder_items_quiz (quiz_id),
+  FOREIGN KEY (folder_id) REFERENCES quiz_folders(id) ON DELETE CASCADE,
+  FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

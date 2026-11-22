@@ -233,7 +233,7 @@ export function WeekdayPicker({ label, value, onChange }) {
 }
 
 /* Спливаюче вікно: живе в body, щоб модалка його не обрізала */
-function Popover({ anchor, onClose, children, width }) {
+export function Popover({ anchor, onClose, children, width }) {
   const ref = useRef(null);
   const [style, setStyle] = useState({ visibility: 'hidden' });
 

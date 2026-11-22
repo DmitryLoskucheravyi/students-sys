@@ -33,16 +33,19 @@ export class QuizRepository {
     return quiz;
   }
 
-  list(authorId: number | null): Promise<Row[]> {
+  /** viewerId — чиї папки показати: folder_id тесту в папках цього користувача (або null). */
+  list(authorId: number | null, viewerId: number): Promise<Row[]> {
     return q(
       `SELECT z.*, u.name AS author_name, u.role AS author_role,
+          (SELECT i.folder_id FROM quiz_folder_items i JOIN quiz_folders f ON f.id = i.folder_id
+            WHERE i.quiz_id = z.id AND f.owner_id = ? LIMIT 1) AS folder_id,
           (SELECT COUNT(*) FROM quiz_questions x WHERE x.quiz_id = z.id) AS questions_count,
           (SELECT COUNT(*) FROM quiz_assignments a WHERE a.quiz_id = z.id) AS assigned_count,
           (SELECT COUNT(*) FROM quiz_assignments a WHERE a.quiz_id = z.id AND a.submitted_at IS NOT NULL) AS done_count
          FROM quizzes z LEFT JOIN users u ON u.id = z.created_by
         ${authorId ? 'WHERE z.created_by = ?' : ''}
         ORDER BY z.updated_at DESC, z.id DESC`,
-      authorId ? [authorId] : []
+      authorId ? [viewerId, authorId] : [viewerId]
     );
   }
 

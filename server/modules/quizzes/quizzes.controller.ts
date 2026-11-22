@@ -6,6 +6,7 @@ import { NotificationsService, QuizzesService } from './quizzes.service.js';
 import { AssignmentsService } from './assignments.service.js';
 import { QuizImagesService } from './quiz-images.service.js';
 import { PublicQuizzesService } from './public-quizzes.service.js';
+import { QuizFoldersService } from './quiz-folders.service.js';
 
 // Порядок методів важливий: конкретні шляхи (my, images, assignments) стоять раніше за ':id'.
 @Controller('quizzes')
@@ -14,7 +15,8 @@ export class QuizzesController {
   constructor(
     private readonly quizzes: QuizzesService,
     private readonly assignments: AssignmentsService,
-    private readonly images: QuizImagesService
+    private readonly images: QuizImagesService,
+    private readonly folders: QuizFoldersService
   ) {}
 
   @Get('my')
@@ -66,6 +68,31 @@ export class QuizzesController {
     return this.assignments.submit(user, aid, body);
   }
 
+  @Get('folders')
+  @Roles('manager', 'teacher')
+  listFolders(@CurrentUser() user: User) {
+    return this.folders.list(user);
+  }
+
+  @Post('folders')
+  @HttpCode(201)
+  @Roles('manager', 'teacher')
+  createFolder(@CurrentUser() user: User, @Body() body: any) {
+    return this.folders.create(user, body);
+  }
+
+  @Patch('folders/:fid')
+  @Roles('manager', 'teacher')
+  renameFolder(@CurrentUser() user: User, @Param('fid') fid: string, @Body() body: any) {
+    return this.folders.rename(user, fid, body);
+  }
+
+  @Delete('folders/:fid')
+  @Roles('manager', 'teacher')
+  removeFolder(@CurrentUser() user: User, @Param('fid') fid: string) {
+    return this.folders.remove(user, fid);
+  }
+
   @Get()
   @Roles('manager', 'teacher')
   list(@CurrentUser() user: User) {
@@ -95,6 +122,12 @@ export class QuizzesController {
   @Roles('manager', 'teacher')
   remove(@CurrentUser() user: User, @Param('id') idValue: string) {
     return this.quizzes.remove(user, idValue);
+  }
+
+  @Put(':id/folder')
+  @Roles('manager', 'teacher')
+  move(@CurrentUser() user: User, @Param('id') idValue: string, @Body() body: any) {
+    return this.folders.move(user, idValue, body);
   }
 
   @Post(':id/share')
