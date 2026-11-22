@@ -281,6 +281,62 @@ function Popover({ anchor, onClose, children, width }) {
 }
 
 /* Вибір зі списку: один або кілька варіантів, з пошуком для довгих списків */
+const shortUrl = (url) => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+
+/**
+ * Місце заняття: при фокусі під полем — кабінети вчителя (Meet, Zoom…), клік підставляє посилання.
+ * Кабінетів немає — поле просить вставити посилання. Ввести своє (адресу, інше посилання) можна завжди.
+ */
+export function PlaceInput({ label = 'Місце', value, onChange, rooms = [], teacherChosen = false, maxLength = 200 }) {
+  const id = useId();
+  const anchor = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const list = rooms.filter((r) => r.url && r.url.length <= maxLength);
+  const has = list.length > 0;
+  const show = open && has;
+  const pick = (r) => { onChange(r.url); setOpen(false); setActive(-1); };
+  const onKey = (e) => {
+    if (!has) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setOpen(true);
+      const d = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((a) => (a + d + list.length) % list.length);
+    } else if (e.key === 'Enter' && show && active >= 0) {
+      e.preventDefault();
+      pick(list[active]);
+    } else if (e.key === 'Tab') setOpen(false);
+  };
+  const hint = has ? undefined : teacherChosen ? 'У вчителя немає кабінетів: вставте посилання на заняття' : 'Оберіть вчителя, щоб підставити його кабінет';
+  return (
+    <Field label={label} hint={hint} id={id}>
+      <input ref={anchor} id={id} className="input" maxLength={maxLength} autoComplete="off"
+        placeholder={has ? 'Кабінет або посилання' : 'Вставте посилання'}
+        role={has ? 'combobox' : undefined} aria-expanded={has ? show : undefined} aria-autocomplete={has ? 'list' : undefined}
+        value={value} onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={onKey} />
+      {show && (
+        <Popover anchor={anchor} onClose={() => setOpen(false)}>
+          <ul className="options" role="listbox" aria-label="Кабінети вчителя">
+            {list.map((r, i) => (
+              <li key={r.id ?? r.url} role="option" aria-selected={value.trim() === r.url}
+                className={`option ${i === active ? 'is-active' : ''} ${value.trim() === r.url ? 'is-selected' : ''}`}
+                onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)}>
+                <span>
+                  {r.service}{r.is_default ? ', основний' : ''}
+                  <small>{shortUrl(r.url)}</small>
+                </span>
+                {value.trim() === r.url && <IconTick size={16} />}
+              </li>
+            ))}
+          </ul>
+        </Popover>
+      )}
+    </Field>
+  );
+}
+
 export function Select({ label, hint, value, onChange, options, placeholder = 'Оберіть', multiple, disabled, clearable, compact }) {
   const id = useId();
   const anchor = useRef(null);

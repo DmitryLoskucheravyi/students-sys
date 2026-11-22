@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, useData } from '../api.js';
 import { useAuth } from '../session.jsx';
-import { Button, Empty, ErrorNote, IconButton, Input, Linkify, Loader, Modal, PageTools, Select, Stepper, Textarea, useAction, useUI } from '../ui.jsx';
+import { Button, Empty, ErrorNote, IconButton, Input, Linkify, Loader, Modal, PageTools, PlaceInput, Select, Stepper, Textarea, useAction, useUI } from '../ui.jsx';
 import { IconArchive, IconCalendar, IconEdit, IconLesson, IconPlus, IconRestore } from '../icons.jsx';
 import { ScheduleForm } from './Schedule.jsx';
 
@@ -114,7 +114,8 @@ function LessonForm({ lesson, onClose, onDone }) {
         </div>
         <div className="form-row">
           <Stepper label="Тривалість" suffix="хв" value={duration} onChange={setDuration} min={10} max={480} step={15} />
-          <Input label="Місце" placeholder="Кабінет або посилання" maxLength={200} value={location} onChange={(e) => setLocation(e.target.value)} />
+          <PlaceInput value={location} onChange={setLocation} teacherChosen={teacherId != null}
+            rooms={(people.data ?? []).find((u) => u.id === teacherId)?.rooms ?? []} />
         </div>
         <Textarea label="Нотатка" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="form-actions">
