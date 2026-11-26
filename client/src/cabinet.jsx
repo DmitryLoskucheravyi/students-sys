@@ -210,7 +210,8 @@ function Shell() {
                 <NavLink to="/notes" className="theme-btn top-link" aria-label="Замітки" title="Замітки"><IconNote /></NavLink>
               </>
             )}
-            <ThemeButton />
+            {/* У менеджера тут три розділи: на вузькому телефоні тема лише в профілі, інакше панель ширша за екран */}
+            <ThemeButton className={user.role === 'manager' ? 'top-theme' : ''} />
             <NavLink to="/profile" className="avatar-link" aria-label={`Профіль: ${user.name}`}><Avatar user={user} /></NavLink>
           </div>
         </div>
