@@ -15,6 +15,7 @@ import { IconRight, IconFacebook, IconInstagram, IconTelegram, IconTiktok, IconS
 import { CoursePage, CoursesPage, FaqPage, Home, NotFound, PricesPage, PrivacyPage, ProjectsPage, ReviewsPage } from './pages.jsx';
 import { socialLinks, BootCtx, LeadCtx, SiteCtx, prettyPhone, telHref, useSite } from './ctx.js';
 import { directionPath } from './seo.js';
+import { createLeadQueue } from './leadQueue.js';
 import { SITE_DIRECTIONS } from './directions.js';
 import '@fontsource-variable/nunito';
 import './themes.css';
@@ -39,27 +40,32 @@ function useSiteData(initial) {
 
 /* ───────── Заявка ───────── */
 
+/** Одна черга на вкладку: заявки доставляються у фоні з повторами (leadQueue.js). Лише в браузері. */
+let leadQueue = null;
+function getLeadQueue() {
+  if (!leadQueue) {
+    let storage;
+    try { storage = window.localStorage; } catch { /* сховище заблоковане */ }
+    leadQueue = createLeadQueue({ storage, send: (body) => api('/site/leads', { method: 'POST', body }) });
+  }
+  return leadQueue;
+}
+
 function LeadModal({ note: initialNote, phone, onClose }) {
   const [name, setName] = useState('');
   const [tel, setTel] = useState(UA_PREFIX);
   const [note, setNote] = useState(initialNote ?? '');
   const [trap, setTrap] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
-  const submit = async (e) => {
+  // «Дякуємо» одразу: заявка йде в чергу й доставляється у фоні, навіть якщо сервер спить (leadQueue.js).
+  // Тому все, що сервер перевіряє, перевіряємо тут: телефон — сам PhoneInput, імʼя — нижче.
+  const submit = (e) => {
     e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await api('/site/leads', { method: 'POST', body: { name, phone: phoneForSave(tel), note, website: trap } });
-      setDone(true);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    if (name.trim().replace(/\s+/g, ' ').length < 2) { setError("Вкажіть ім'я"); return; }
+    getLeadQueue().add({ name, phone: phoneForSave(tel), note, website: trap });
+    setDone(true);
   };
 
   return (
@@ -82,7 +88,7 @@ function LeadModal({ note: initialNote, phone, onClose }) {
             <label>Сайт<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <Button type="submit" busy={busy} className="btn-wide" icon={<IconSend size={18} />}>{busy ? 'Надсилаємо…' : 'Надіслати заявку'}</Button>
+          <Button type="submit" className="btn-wide" icon={<IconSend size={18} />}>Надіслати заявку</Button>
           <p className="lead-consent">Надсилаючи заявку, ви погоджуєтеся з <a href="/privacy" target="_blank" rel="noopener">політикою конфіденційності</a>.</p>
         </form>
       )}
@@ -242,6 +248,14 @@ export function SiteApp({ boot = {}, Router, routerProps }) {
 
   // Сайт завжди світлий: фіолетова палітра (themes.css). Тема кабінету тут не діє.
   useEffect(() => { document.documentElement.dataset.theme = 'light'; }, []);
+
+  // Недоставлені заявки з минулих відвідувань: дослати одразу й щойно повернеться інтернет.
+  useEffect(() => {
+    const resend = () => getLeadQueue().flush({ force: true });
+    resend();
+    window.addEventListener('online', resend);
+    return () => window.removeEventListener('online', resend);
+  }, []);
 
   return (
     <BootCtx.Provider value={boot}>

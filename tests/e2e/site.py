@@ -1,5 +1,5 @@
 """Сайт школи: головна з превʼю, сторінки курсів, цін і відгуків, заявка в Telegram, керування в кабінеті, старі адреси."""
-import hashlib, os, json, pathlib, re, struct, tempfile, urllib.request, zlib
+import hashlib, os, json, pathlib, re, struct, tempfile, time, urllib.request, zlib
 from playwright.sync_api import sync_playwright, expect
 
 BASE = "http://127.0.0.1:3101"
@@ -43,6 +43,15 @@ def png(path, w=320, h=200):
 def tg_messages(clear=False):
     req = urllib.request.Request(f"{TG}/_messages", method="DELETE" if clear else "GET")
     with urllib.request.urlopen(req) as r: return json.loads(r.read())
+
+def tg_wait(n, timeout=8):
+    """Заявка йде у фоні (черга в браузері), тож повідомлення зʼявляється трохи після «Дякуємо»."""
+    end = time.time() + timeout
+    while time.time() < end:
+        msgs = tg_messages()
+        if len(msgs) >= n: return msgs
+        time.sleep(0.2)
+    return tg_messages()
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -244,7 +253,7 @@ with sync_playwright() as pw:
     d.get_by_label("Додатково").fill("Цікавить <b>Python</b> для сина")
     d.get_by_role("button", name="Надіслати заявку").click()
     expect(g.get_by_role("dialog", name="Заявку надіслано")).to_contain_text("Дякуємо, Марко!")
-    msgs = tg_messages()
+    msgs = tg_wait(1)
     check("заявка пішла в Telegram адміну", len(msgs) == 1 and msgs[0]["chat_id"] == "42", str(msgs)[:200])
     check("у повідомленні ім'я, телефон, екранований текст", msgs and "Марко Петренко" in msgs[0]["text"] and "+380677654321" in msgs[0]["text"] and "&lt;b&gt;Python&lt;/b&gt;" in msgs[0]["text"])
     g.get_by_role("button", name="Готово").click()
@@ -256,7 +265,6 @@ with sync_playwright() as pw:
     # Бот із заповненою пасткою: відповідь «успіх», але нічого не збережено
     r = api(gc, "POST", "/site/leads", data={"name": "Bot", "phone": "+380501112233", "website": "http://spam"})
     check("пастка для ботів", r.status == 201 and len(tg_messages()) == 1)
-
     # 6. Менеджер бачить заявку
     m.reload(); m.wait_for_load_state("networkidle")
     expect(m.locator(".rail-nav a", has_text="Сайт").locator(".nav-badge")).to_have_text("1")
@@ -271,7 +279,31 @@ with sync_playwright() as pw:
     expect(row).to_contain_text("Опрацьовано")
     expect(m.locator(".rail-nav a", has_text="Сайт").locator(".nav-badge")).to_have_count(0); check("після опрацювання лічильник зник", True)
 
-    # 7. Десктоп і старі адреси
+    # 7. Заявка, коли сервер спить, і повтори без дублів
+    # Той самий ключ двічі (повтор після загубленої відповіді): друга не зберігається і не йде в Telegram
+    dup = {"name": "Дубль Тест", "phone": "+380501112244", "key": "e2e-dup-key-0001"}
+    r1 = api(gc, "POST", "/site/leads", data=dup); r2 = api(gc, "POST", "/site/leads", data=dup)
+    check("повтор із тим самим ключем не дублює заявку", r1.status == 201 and r2.status == 201 and len(tg_wait(2)) == 2 and len(tg_messages()) == 2, str(len(tg_messages())))
+
+    # Сервер недоступний (спить): «Дякуємо» одразу, заявка чекає в браузері й доходить при наступному відкритті сайту
+    g.route("**/api/site/leads", lambda route: route.abort())
+    g.goto(BASE); g.wait_for_load_state("networkidle")
+    g.locator(".s-head").get_by_role("button", name="Записати").click()
+    d = g.get_by_role("dialog", name="Запис", exact=True)
+    d.get_by_label("Ім'я").fill("Ірина Сон"); d.get_by_label("Телефон").fill("0931112233")
+    d.get_by_role("button", name="Надіслати заявку").click()
+    expect(g.get_by_role("dialog", name="Заявку надіслано")).to_contain_text("Дякуємо, Ірина!")
+    queued = g.evaluate("() => JSON.parse(localStorage.getItem('bs-lead-queue') || '[]').length")
+    check("без звʼязку: «Дякуємо» одразу, заявка в черзі браузера", queued == 1 and len(tg_messages()) == 2, f"queue={queued} tg={len(tg_messages())}")
+    g.unroute("**/api/site/leads")
+    console[:] = [c for c in console if "net::ERR_FAILED" not in c]  # обірваний нами запит — очікувано
+    g.reload(); g.wait_for_load_state("networkidle")
+    msgs = tg_wait(3)
+    left = g.evaluate("() => localStorage.getItem('bs-lead-queue')")
+    check("відкладена заявка дійшла один раз і черга порожня", len(msgs) == 3 and "Ірина Сон" in msgs[2]["text"] and left is None, f"tg={len(msgs)} left={left}")
+
+
+    # 8. Десктоп і старі адреси
     dc, dp = new(b, 1366, 860, theme="dark")
     dp.goto(BASE); dp.wait_for_load_state("networkidle")
     check("десктоп: меню в шапці, бургера немає", dp.locator(".s-nav").is_visible() and not dp.locator(".s-burger").is_visible())

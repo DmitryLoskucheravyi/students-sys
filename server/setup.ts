@@ -121,6 +121,11 @@ async function migrate(conn: Connection, { hadRoster, hadSchedules, hadDirection
   if (!(await columnInfo(conn, 'directions', 'cover'))) {
     await conn.query('ALTER TABLE directions ADD COLUMN cover VARCHAR(48) NULL, ADD COLUMN icon_image VARCHAR(48) NULL');
   }
+  // Ключ заявки з браузера: повторна відправка тієї самої заявки не створює дубль.
+  if (!(await columnInfo(conn, 'leads', 'client_key'))) {
+    await conn.query('ALTER TABLE leads ADD COLUMN client_key VARCHAR(64) NULL');
+    await conn.query('ALTER TABLE leads ADD UNIQUE KEY uq_leads_client_key (client_key)');
+  }
   if (hadSchedules && !hadRoster) {
     await conn.query(
       `INSERT IGNORE INTO schedule_students (schedule_id, student_id)

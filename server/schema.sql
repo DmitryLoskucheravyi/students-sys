@@ -421,8 +421,10 @@ CREATE TABLE IF NOT EXISTS leads (
   note VARCHAR(500) NULL,
   status ENUM('new','done') NOT NULL DEFAULT 'new',
   telegram_sent TINYINT(1) NOT NULL DEFAULT 0,
+  client_key VARCHAR(64) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_leads_status (status, id)
+  INDEX idx_leads_status (status, id),
+  UNIQUE KEY uq_leads_client_key (client_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Адміністратор бота заявок: той, хто першим написав боту /start. Рядок лише один (id = 1).

@@ -131,7 +131,16 @@ export class SiteService {
       note: str(b.note, 'Додатково', { max: 500, required: false }),
     };
     if (lead.name.length < 2) throw bad("Вкажіть ім'я");
-    const r = await q('INSERT INTO leads SET ?', [lead]);
+    // Браузер повторює заявку, доки не отримає відповідь (сервер міг спати). Той самий ключ — та сама заявка:
+    // вдруге не зберігаємо й не надсилаємо в Telegram.
+    const key = typeof b.key === 'string' && /^[\w-]{8,64}$/.test(b.key) ? b.key : null;
+    let r;
+    try {
+      r = await q('INSERT INTO leads SET ?', [{ ...lead, client_key: key }]);
+    } catch (e: any) {
+      if (key && e?.code === 'ER_DUP_ENTRY') return { ok: true };
+      throw e;
+    }
     if (await sendLead(lead)) await q('UPDATE leads SET telegram_sent = 1 WHERE id = ?', [r.insertId]);
     return { ok: true };
   }
