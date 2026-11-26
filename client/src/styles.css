@@ -363,6 +363,7 @@ img { display: block; max-width: 100%; }
 .form-actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .form-actions .btn { flex: 1 1 auto; }
 .form-actions.start .btn { flex: 0 1 auto; }
+.form-actions .form-remove { flex: none; color: var(--red); }
 /* У шторці кнопки завжди на видноті, навіть коли форма прокручується */
 .modal-body > .form > .form-actions { position: sticky; bottom: 0; z-index: 1; margin-top: 0; padding: 10px 0; background: var(--paper); box-shadow: 0 -1px 0 var(--line); }
 .form-error { color: var(--red); font-weight: 500; }
@@ -454,6 +455,19 @@ img { display: block; max-width: 100%; }
 .row-main h3 { font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; }
 .row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
 .row.is-off { opacity: 0.55; }
+
+/* Замітки: заголовок-перемикач, опис розгортається під ним */
+.note-head { display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+.note-toggle {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 6px 4px; border-radius: 8px; text-align: left; color: var(--ink);
+}
+.note-toggle:hover { background: var(--wash); }
+.note-toggle .chev { flex: none; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s var(--ease); }
+.note.is-open .note-toggle .chev { transform: none; }
+.note-title { font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; }
+.note-body { display: grid; gap: 8px; padding: 0 4px 14px 32px; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .step-num { font: 700 16px/1 var(--display); color: var(--red); width: 26px; text-align: center; flex: none; }
 .person-row .row-main { flex-basis: calc(100% - 50px); }
 .person-stat { white-space: nowrap; flex: 1 1 auto; }

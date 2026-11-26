@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { RouteBoundary } from './ErrorBoundary.jsx';
 import { UIProvider } from './ui.jsx';
 import { AuthCtx, ThemeButton, useAuth } from './session.jsx';
-import { IconCalendar, IconChart, IconGlobe, IconHomework, IconLesson, IconLogout, IconPeople, IconRoadmap, IconTicket } from './icons.jsx';
+import { IconCalendar, IconChart, IconGlobe, IconHomework, IconLesson, IconLogout, IconNote, IconPeople, IconRoadmap, IconTicket } from './icons.jsx';
 import { Avatar } from './avatars.jsx';
 import Login from './pages/Login.jsx';
 import Schedule from './pages/Schedule.jsx';
@@ -23,6 +23,7 @@ import HomeworkDetail from './pages/HomeworkDetail.jsx';
 import Profile from './pages/Profile.jsx';
 import Stats from './pages/Stats.jsx';
 import SiteAdmin from './pages/SiteAdmin.jsx';
+import Notes from './pages/Notes.jsx';
 import { PublicQuiz, QuizDetail, QuizEditor, QuizTake } from './pages/Quizzes.jsx';
 
 const NAV = {
@@ -34,6 +35,7 @@ const NAV = {
     ['/people', 'Люди', IconPeople],
     ['/homework', 'Завдання', IconHomework],
     ['/stats', 'Статистика', IconChart],
+    ['/notes', 'Замітки', IconNote],
     ['/site', 'Сайт', IconGlobe],
   ],
   teacher: [
@@ -49,6 +51,8 @@ const NAV = {
     ['/subscription', 'Абонемент', IconTicket],
   ],
 };
+/* На телефоні ці розділи менеджера — іконками у верхній панелі: нижня вміщує лише шість вкладок. */
+const TOP_ON_MOBILE = new Set(['/stats', '/site', '/notes']);
 const ROLE_NAME = { manager: 'Менеджер', teacher: 'Вчитель', student: 'Учень' };
 
 /* Ширина бокової панелі: тягнеться за край, подвійний клік згортає до іконок. Запам'ятовується в браузері. */
@@ -196,13 +200,14 @@ function Shell() {
             <span className="wordmark-short" aria-hidden="true">BS</span>
           </NavLink>
           <div className="rail-top-tools only-mobile">
-            {/* На телефоні статистика й сайт у верхній панелі: нижня вміщує лише шість вкладок */}
+            {/* На телефоні сайт, статистика й замітки у верхній панелі (TOP_ON_MOBILE) */}
             {user.role === 'manager' && (
               <>
                 <NavLink to="/site" className="theme-btn top-link" aria-label={leads ? `Сайт, нових заявок: ${leads}` : 'Сайт'} title="Сайт">
                   <IconGlobe />{leads > 0 && <b className="nav-badge" aria-hidden="true">{leads > 9 ? '9+' : leads}</b>}
                 </NavLink>
                 <NavLink to="/stats" className="theme-btn top-link" aria-label="Статистика" title="Статистика"><IconChart /></NavLink>
+                <NavLink to="/notes" className="theme-btn top-link" aria-label="Замітки" title="Замітки"><IconNote /></NavLink>
               </>
             )}
             <ThemeButton />
@@ -211,7 +216,7 @@ function Shell() {
         </div>
         <nav className="rail-nav" aria-label="Основна навігація">
           {items.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === '/'} className={to === '/stats' || to === '/site' ? 'only-desktop' : undefined} title={rail.collapsed ? label : undefined}>
+            <NavLink key={to} to={to} end={to === '/'} className={TOP_ON_MOBILE.has(to) ? 'only-desktop' : undefined} title={rail.collapsed ? label : undefined}>
               <span className="nav-ico">
                 <Icon />
                 {badge(to) > 0 && <b className="nav-badge" aria-hidden="true">{badge(to) > 9 ? '9+' : badge(to)}</b>}
@@ -253,6 +258,7 @@ function Shell() {
             {user.role === 'manager' && <Route path="/people" element={<People />} />}
             {user.role === 'manager' && <Route path="/stats" element={<Stats />} />}
             {user.role === 'manager' && <Route path="/site" element={<SiteAdmin />} />}
+            {user.role === 'manager' && <Route path="/notes" element={<Notes />} />}
             {user.role === 'student' && <Route path="/subscription" element={<MySubscription />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

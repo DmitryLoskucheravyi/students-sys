@@ -54,6 +54,15 @@ export class PlansService {
     await q('UPDATE plans SET ? WHERE id=?', [{ ...p, is_active }, planId]);
     return (await q('SELECT * FROM plans WHERE id=?', [planId]))[0];
   }
+
+  /** Вид, який уже видавали, не видаляється: учні втратили б колір квитка. Такий можна лише приховати. */
+  async remove(idValue: unknown) {
+    const planId = id(idValue);
+    const [{ n }] = await q('SELECT COUNT(*) AS n FROM subscriptions WHERE plan_id=?', [planId]);
+    if (Number(n) > 0) throw bad('Цей абонемент уже видавали учням. Його можна приховати, щоб більше не видавати.');
+    await q('DELETE FROM plans WHERE id=?', [planId]);
+    return { ok: true };
+  }
 }
 
 /** Абонементи учнів: видача, правки, ручні списання та історія. */
@@ -183,5 +192,15 @@ export class SubscriptionsService {
     }
     if (Object.keys(patch).length) await q('UPDATE subscriptions SET ? WHERE id=?', [patch, subId]);
     return subById(subId);
+  }
+
+  /**
+   * Видалення виданого абонемента (наприклад, видали помилково). Ручні списання зникають разом із ним,
+   * проведені заняття лишаються в розкладі без привʼязки до абонемента (attendance.subscription_id стає NULL).
+   */
+  async remove(idValue: unknown) {
+    const r = await q('DELETE FROM subscriptions WHERE id=?', [id(idValue)]);
+    if (!r.affectedRows) throw notFound('Абонемент не знайдено');
+    return { ok: true };
   }
 }

@@ -23,6 +23,11 @@ export class PlansController {
   update(@Param('id') idValue: string, @Body() body: any) {
     return this.plans.update(idValue, body);
   }
+
+  @Delete(':id')
+  remove(@Param('id') idValue: string) {
+    return this.plans.remove(idValue);
+  }
 }
 
 @Controller('subscriptions')
@@ -64,5 +69,11 @@ export class SubscriptionsController {
   @Roles('manager')
   update(@Param('id') idValue: string, @Body() body: any) {
     return this.subs.update(idValue, body);
+  }
+
+  @Delete(':id')
+  @Roles('manager')
+  remove(@Param('id') idValue: string) {
+    return this.subs.remove(idValue);
   }
 }

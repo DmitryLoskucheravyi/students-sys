@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, useData } from '../api.js';
 import { Button, DatePicker, Empty, ErrorNote, IconButton, Input, Loader, Modal, PageTools, Segmented, Select, Stepper, useAction, useUI } from '../ui.jsx';
 import { Avatar, Who } from '../avatars.jsx';
-import { IconAlert, IconClock, IconClose, IconEdit, IconHourglass, IconList, IconMinus, IconPlus, IconTick, IconTicket } from '../icons.jsx';
+import { IconAlert, IconClock, IconClose, IconEdit, IconHourglass, IconList, IconMinus, IconPlus, IconTick, IconTicket, IconTrash } from '../icons.jsx';
 import { addDays, dateTimeShort, lessonsWord, money, shortDate, todayISO } from '../fmt.js';
 
 /** Кольори квитка. Має збігатися з PLAN_COLORS у server/modules/plans/plans.service.ts. */
@@ -222,6 +222,15 @@ function SubForm({ sub, onClose, onDone }) {
   const [expiresOn, setExpiresOn] = useState(sub.expires_on);
   const [status, setStatus] = useState(sub.status);
   const [run, busy] = useAction();
+  const { confirm } = useUI();
+  const remove = async () => {
+    const yes = await confirm({
+      title: `Видалити абонемент «${sub.name}» учня ${sub.student_name}?`,
+      text: 'Ручні списання зникнуть разом з абонементом. Проведені заняття лишаться в розкладі. Повернути не вийде.',
+      action: 'Видалити', danger: true,
+    });
+    if (yes && (await run(() => api(`/subscriptions/${sub.id}`, { method: 'DELETE' }), 'Абонемент видалено'))) onDone();
+  };
   const submit = async (e) => {
     e.preventDefault();
     const ok = await run(() => api(`/subscriptions/${sub.id}`, { method: 'PATCH', body: {
@@ -239,6 +248,7 @@ function SubForm({ sub, onClose, onDone }) {
         <DatePicker label="Закінчення" value={expiresOn} onChange={setExpiresOn} min={sub.starts_on} />
         <Segmented label="Стан" value={status} onChange={setStatus} options={[{ value: 'active', label: 'Активний' }, { value: 'closed', label: 'Закритий' }]} />
         <div className="form-actions">
+          <IconButton label="Видалити абонемент" className="form-remove" onClick={remove}><IconTrash size={20} /></IconButton>
           <Button variant="ghost" onClick={onClose}>Назад</Button>
           <Button type="submit" busy={busy}>Зберегти</Button>
         </div>
@@ -325,6 +335,11 @@ function PlanForm({ plan, onClose, onDone }) {
   const [active, setActive] = useState(plan.is_active ?? 1);
   const [color, setColor] = useState(plan.color ?? 'red');
   const [run, busy] = useAction();
+  const { confirm } = useUI();
+  const remove = async () => {
+    if (!(await confirm({ title: `Видалити абонемент «${plan.name}»?`, text: 'Видалити можна лише той, який ще нікому не видавали.', action: 'Видалити', danger: true }))) return;
+    if (await run(() => api(`/plans/${plan.id}`, { method: 'DELETE' }), 'Абонемент видалено')) onDone();
+  };
   const submit = async (e) => {
     e.preventDefault();
     const body = { name, lessons_count: Number(count), price_per_lesson: Number(price), valid_days: Number(days), is_active: Boolean(active), color };
@@ -351,6 +366,7 @@ function PlanForm({ plan, onClose, onDone }) {
           </>
         )}
         <div className="form-actions">
+          {!isNew && <IconButton label="Видалити абонемент" className="form-remove" onClick={remove}><IconTrash size={20} /></IconButton>}
           <Button variant="ghost" onClick={onClose}>Назад</Button>
           <Button type="submit" busy={busy}>{isNew ? 'Створити' : 'Зберегти'}</Button>
         </div>
