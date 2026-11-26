@@ -1,10 +1,11 @@
 """Сайт школи: головна з превʼю, сторінки курсів, цін і відгуків, заявка в Telegram, керування в кабінеті, старі адреси."""
-import os, json, pathlib, re, struct, tempfile, urllib.request, zlib
+import hashlib, os, json, pathlib, re, struct, tempfile, urllib.request, zlib
 from playwright.sync_api import sync_playwright, expect
 
 BASE = "http://127.0.0.1:3101"
 APP = BASE + "/cabinet"  # кабінет; на / тепер сайт школи
 TG = os.environ["TELEGRAM_API_BASE"]
+TG_SECRET = hashlib.sha256(("webhook:" + os.environ["TELEGRAM_BOT_TOKEN"]).encode()).hexdigest()
 OUT = pathlib.Path(os.environ["SHOTS"]); OUT.mkdir(parents=True, exist_ok=True)
 results, console = [], []
 
@@ -210,7 +211,21 @@ with sync_playwright() as pw:
     g.goto(f"{BASE}/privacy"); g.wait_for_load_state("networkidle")
     check("політика конфіденційності", g.get_by_role("heading", name="Політика конфіденційності", level=1).is_visible())
 
-    # 4. Заявка: форма, «або», «Зателефонувати», Telegram
+    # 4. Бот заявок: адміном стає той, хто першим написав /start; без секрету вебхук закритий
+    def tg_update(chat_id, text="/start", secret=TG_SECRET, chat_type="private"):
+        return api(gc, "POST", "/site/telegram", headers={"X-Telegram-Bot-Api-Secret-Token": secret},
+                   data={"update_id": 1, "message": {"message_id": 1, "text": text, "chat": {"id": chat_id, "type": chat_type, "first_name": "Адмін"}}})
+    check("вебхук без секрету закритий", tg_update(42, secret="wrong").status == 401)
+    r = tg_update(-100, chat_type="group")
+    check("/start у групі не робить адміном", r.status == 200 and r.json() == {})
+    r = tg_update(42)
+    check("перший /start робить адміном", r.status == 200 and r.json().get("chat_id") == 42 and "адміністратор" in r.json().get("text", ""), r.text())
+    r = tg_update(99)
+    check("другий /start від іншого не робить адміном", "службовий бот" in r.json().get("text", ""), r.text())
+    r = tg_update(42)
+    check("повторний /start адміна", "вже адміністратор" in r.json().get("text", ""), r.text())
+
+    # 5. Заявка: форма, «або», «Зателефонувати», Telegram
     tg_messages(clear=True)
     g.goto(BASE); g.wait_for_load_state("networkidle")
     g.locator(".s-head").get_by_role("button", name="Записати").click()
@@ -242,7 +257,7 @@ with sync_playwright() as pw:
     r = api(gc, "POST", "/site/leads", data={"name": "Bot", "phone": "+380501112233", "website": "http://spam"})
     check("пастка для ботів", r.status == 201 and len(tg_messages()) == 1)
 
-    # 5. Менеджер бачить заявку
+    # 6. Менеджер бачить заявку
     m.reload(); m.wait_for_load_state("networkidle")
     expect(m.locator(".rail-nav a", has_text="Сайт").locator(".nav-badge")).to_have_text("1")
     check("лічильник нових заявок у меню", True)
@@ -256,7 +271,7 @@ with sync_playwright() as pw:
     expect(row).to_contain_text("Опрацьовано")
     expect(m.locator(".rail-nav a", has_text="Сайт").locator(".nav-badge")).to_have_count(0); check("після опрацювання лічильник зник", True)
 
-    # 6. Десктоп і старі адреси
+    # 7. Десктоп і старі адреси
     dc, dp = new(b, 1366, 860, theme="dark")
     dp.goto(BASE); dp.wait_for_load_state("networkidle")
     check("десктоп: меню в шапці, бургера немає", dp.locator(".s-nav").is_visible() and not dp.locator(".s-burger").is_visible())

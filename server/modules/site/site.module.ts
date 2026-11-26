@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, type MiddlewareConsumer, Module, type NestModule, Param, Patch, Post, Put, Req, RequestMethod, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, type MiddlewareConsumer, Module, type NestModule, Param, Patch, Post, Put, Req, RequestMethod, Res, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { clientKey } from '../../common/client-ip.js';
 import { Roles } from '../../common/access.js';
 import { SiteAdminService, SiteService } from './site.service.js';
+import { handleUpdate, validWebhookSecret } from '../../telegram.js';
 
 /** Сайт школи для відвідувачів: без входу. */
 @Controller('site')
@@ -24,6 +25,14 @@ export class SiteController {
   @HttpCode(201)
   lead(@Body() body: any) {
     return this.site.lead(body);
+  }
+
+  /** Вебхук бота заявок: лише з секретом, який знає Telegram (див. server/telegram.ts). */
+  @Post('telegram')
+  @HttpCode(200)
+  telegram(@Req() req: Request, @Body() body: any) {
+    if (!validWebhookSecret(req.headers['x-telegram-bot-api-secret-token'])) throw new UnauthorizedException();
+    return handleUpdate(body);
   }
 }
 

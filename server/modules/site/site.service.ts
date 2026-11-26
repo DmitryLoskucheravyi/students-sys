@@ -10,6 +10,7 @@ import { bad, id, idList, normalizePhone, notFound, str } from '../../lib.js';
 const IMAGE_NAME = /^[0-9a-f-]{36}\.bin$/;
 import { UPLOAD_DIR, persistFile, removeFile } from '../../storage.js';
 import { imageMime, readHead, sendStored } from '../../files.js';
+import { sendLead } from '../../telegram.js';
 
 /* Скріни проєктів: до 5 МБ (браузер і так зменшує до 1600 px), лише PNG, JPG, WEBP, GIF. */
 const MAX_IMAGE_MB = 5;
@@ -68,37 +69,6 @@ export const SETTINGS = ['phone', 'telegram', 'instagram', 'tiktok', 'facebook',
 type Setting = (typeof SETTINGS)[number];
 const SETTING_MAX: Record<Setting, number> = { phone: 32, telegram: 120, instagram: 120, tiktok: 120, facebook: 160, email: 120, address: 300 };
 const SOCIAL_NAME: Partial<Record<Setting, string>> = { telegram: 'Telegram', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
-
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/**
- * Заявка в Telegram адміну. Токен і чат — лише в змінних середовища (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
- * Без них або при збої заявка все одно лишається в базі й видна в кабінеті.
- */
-async function sendToTelegram(lead: { name: string; phone: string; note: string | null }): Promise<boolean> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return false;
-  const text = [
-    '<b>Нова заявка з сайту</b>',
-    `👤 ${escapeHtml(lead.name)}`,
-    `📞 <a href="tel:${lead.phone}">${lead.phone}</a>`,
-    lead.note ? `💬 ${escapeHtml(lead.note)}` : null,
-  ].filter(Boolean).join('\n');
-  try {
-    // TELEGRAM_API_BASE — лише для тестів (підставний Telegram), у проді завжди справжній.
-    const base = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
-    const res = await fetch(`${base}/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(6000),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
 
 async function settings(): Promise<Record<Setting, string>> {
   const rows: Row[] = await q('SELECT name, value FROM site_settings');
@@ -162,7 +132,7 @@ export class SiteService {
     };
     if (lead.name.length < 2) throw bad("Вкажіть ім'я");
     const r = await q('INSERT INTO leads SET ?', [lead]);
-    if (await sendToTelegram(lead)) await q('UPDATE leads SET telegram_sent = 1 WHERE id = ?', [r.insertId]);
+    if (await sendLead(lead)) await q('UPDATE leads SET telegram_sent = 1 WHERE id = ?', [r.insertId]);
     return { ok: true };
   }
 }

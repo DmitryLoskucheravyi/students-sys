@@ -46,3 +46,6 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # Бот заявок із сайту (необовʼязково). Адмін — хто першим написав боту /start.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

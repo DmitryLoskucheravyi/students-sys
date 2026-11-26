@@ -425,6 +425,14 @@ CREATE TABLE IF NOT EXISTS leads (
   INDEX idx_leads_status (status, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Адміністратор бота заявок: той, хто першим написав боту /start. Рядок лише один (id = 1).
+CREATE TABLE IF NOT EXISTS telegram_admin (
+  id TINYINT PRIMARY KEY,
+  chat_id BIGINT NOT NULL,
+  name VARCHAR(120) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Відгуки на сайті. Додає менеджер; на сайті лише опубліковані.
 CREATE TABLE IF NOT EXISTS reviews (
   id INT AUTO_INCREMENT PRIMARY KEY,

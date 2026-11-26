@@ -145,7 +145,6 @@ const env = {
   GEMINI_BASE_URL: `http://127.0.0.1:${gemini.address().port}`,
   GEMINI_MODELS: 'gemini-flash-latest,gemini-flash-lite-latest',
   TELEGRAM_BOT_TOKEN: 'test-bot',
-  TELEGRAM_CHAT_ID: '42',
   TELEGRAM_API_BASE: `http://127.0.0.1:${telegram.address().port}`,
   SHOTS: process.env.SHOTS || path.join(root, 'tests', 'e2e', 'shots'),
 };

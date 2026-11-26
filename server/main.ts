@@ -75,4 +75,7 @@ try {
   console.error(code === 'EADDRINUSE' ? `Порт ${port} уже зайнятий. Зупиніть інший запущений сервер.` : err);
   process.exit(1);
 }
+// Бот заявок: підключити вебхук. Помилка не заважає роботі, заявки все одно в кабінеті.
+const { registerWebhook } = await import('./telegram.js');
+registerWebhook().catch(() => {});
 console.log(`Be Smart School: http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
