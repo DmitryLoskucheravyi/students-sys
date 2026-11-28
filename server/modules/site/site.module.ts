@@ -16,6 +16,20 @@ export class SiteController {
     return this.site.overview();
   }
 
+  /** Демо «Надішли запит» на сторінці курсу Backend: проста відповідь JSON, без бази. */
+  @Get('hello')
+  hello() {
+    const now = new Date();
+    return {
+      message: 'Привіт, майбутній бекенд-розробнику!',
+      school: 'Be Smart School',
+      server_time: now.toISOString(),
+      weekday: now.toLocaleDateString('uk-UA', { weekday: 'long', timeZone: 'Europe/Kyiv' }),
+      lucky_number: Math.floor(Math.random() * 100) + 1,
+      tip: 'Це JSON: так сервер передає дані сайтам і застосункам.',
+    };
+  }
+
   @Get('images/:name')
   image(@Param('name') name: string, @Res() res: Response) {
     return this.site.image(name, res);

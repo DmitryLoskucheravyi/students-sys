@@ -9,13 +9,14 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-
 import { api } from '../api.js';
 import BsLogo from '../BsLogo.jsx';
 import { RouteBoundary } from '../ErrorBoundary.jsx';
-import { Button, IconButton, Input, Modal, PhoneInput, Textarea } from '../ui.jsx';
+import { Button, IconButton, Input, Modal, PhoneInput, Segmented, Textarea } from '../ui.jsx';
 import { UA_PREFIX, phoneForSave } from '../phone.js';
 import { IconRight, IconFacebook, IconInstagram, IconTelegram, IconTiktok, IconSpark, IconClose, IconMenu, IconPhone, IconSend, IconTick, IconUser } from '../icons.jsx';
 import { CoursePage, CoursesPage, FaqPage, Home, NotFound, PricesPage, PrivacyPage, ProjectsPage, ReviewsPage } from './pages.jsx';
 import { socialLinks, BootCtx, LeadCtx, SiteCtx, prettyPhone, telHref, useSite } from './ctx.js';
 import { directionPath } from './seo.js';
 import { createLeadQueue } from './leadQueue.js';
+import { ArticlePage, BlogPage } from './blog.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
 import '@fontsource-variable/nunito';
 import './themes.css';
@@ -51,10 +52,14 @@ function getLeadQueue() {
   return leadQueue;
 }
 
+/** Як звʼязатися із сімʼєю: на той самий номер, що в заявці. */
+const CONTACTS = { call: 'Дзвінок', telegram: 'Telegram', viber: 'Viber' };
+
 function LeadModal({ note: initialNote, phone, onClose }) {
   const [name, setName] = useState('');
   const [tel, setTel] = useState(UA_PREFIX);
   const [note, setNote] = useState(initialNote ?? '');
+  const [contact, setContact] = useState('call');
   const [trap, setTrap] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -64,7 +69,7 @@ function LeadModal({ note: initialNote, phone, onClose }) {
   const submit = (e) => {
     e.preventDefault();
     if (name.trim().replace(/\s+/g, ' ').length < 2) { setError("Вкажіть ім'я"); return; }
-    getLeadQueue().add({ name, phone: phoneForSave(tel), note, website: trap });
+    getLeadQueue().add({ name, phone: phoneForSave(tel), note, contact, website: trap });
     setDone(true);
   };
 
@@ -75,13 +80,15 @@ function LeadModal({ note: initialNote, phone, onClose }) {
         <div className="lead-done" role="status">
           <span className="lead-done-mark" aria-hidden="true"><IconTick size={34} /></span>
           <p><strong>Дякуємо, {name.trim().split(' ')[0]}!</strong></p>
-          <p className="muted">Ми зателефонуємо найближчим часом.</p>
+          <p className="muted">{contact === 'call' ? 'Ми зателефонуємо найближчим часом.' : `Ми напишемо вам у ${CONTACTS[contact]} найближчим часом.`}</p>
           <Button className="btn-wide" onClick={onClose}>Готово</Button>
         </div>
       ) : (
         <form className="lead-form" onSubmit={submit}>
           <Input label="Ім'я" autoComplete="name" maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
           <PhoneInput required value={tel} onChange={setTel} />
+          <Segmented label="Як зручніше зв'язатися" value={contact} onChange={setContact}
+            options={Object.entries(CONTACTS).map(([value, label]) => ({ value, label }))} />
           <Textarea label="Додатково" hint="Необов'язково" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           {/* Пастка для ботів: людина цього поля не бачить */}
           <div className="lead-trap" aria-hidden="true">
@@ -181,6 +188,17 @@ function Socials({ className = '' }) {
   );
 }
 
+/** Плаваюча кнопка Telegram: написати школі одним дотиком. Лише коли Telegram заданий у кабінеті. */
+function TelegramFab() {
+  const tg = socialLinks(useSite().data?.contacts).find((l) => l.key === 'telegram')?.href;
+  if (!tg) return null;
+  return (
+    <a className="s-tg-fab" href={tg} target="_blank" rel="noopener" aria-label="Написати нам у Telegram" title="Написати в Telegram">
+      <IconTelegram size={26} />
+    </a>
+  );
+}
+
 function Footer() {
   const { data } = useSite();
   const c = data?.contacts ?? {};
@@ -191,6 +209,7 @@ function Footer() {
         <nav className="s-foot-nav" aria-label="Розділи сайту">
           {NAV.map(([to, label]) => <Link key={to} to={to}>{label}<IconRight size={20} /></Link>)}
           <Link to="/faq">Питання<IconRight size={20} /></Link>
+          <Link to="/blog">Статті<IconRight size={20} /></Link>
           <a href="/cabinet">Для учнів<IconRight size={20} /></a>
         </nav>
       </div>
@@ -275,6 +294,8 @@ export function SiteApp({ boot = {}, Router, routerProps }) {
                   <Route path="/prices" element={<PricesPage />} />
                   <Route path="/reviews" element={<ReviewsPage />} />
                   <Route path="/faq" element={<FaqPage />} />
+                  <Route path="/blog" element={<BlogPage />} />
+                  <Route path="/blog/:slug" element={<ArticlePage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
@@ -282,6 +303,7 @@ export function SiteApp({ boot = {}, Router, routerProps }) {
             </main>
             <Footer />
           </div>
+          <TelegramFab />
           {lead && <LeadModal note={lead.note} phone={site.data?.contacts?.phone} onClose={() => setLead(null)} />}
         </Router>
       </LeadCtx.Provider>

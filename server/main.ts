@@ -33,7 +33,8 @@ app.use(
         imgSrc: ["'self'", 'data:', 'blob:'],
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        // wasm-unsafe-eval — лише для WebAssembly (Python у браузері на сторінці курсу), не дозволяє eval у JS
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
         upgradeInsecureRequests: null,
       },
     },

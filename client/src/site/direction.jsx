@@ -14,7 +14,7 @@ import {
 import { useLead } from './ctx.js';
 import { prefersCalm } from './motion.jsx';
 import { directionPath } from './seo.js';
-import { AGE_FILTERS, LEVELS, agesLabel, fitsAge, resultLabel } from './directions.js';
+import { AGE_FILTERS, LEVELS, agesLabel, courseLength, fitsAge, lessonsLabel, monthsLabel, resultLabel } from './directions.js';
 import './course-card.css';
 
 const ICONS = {
@@ -158,6 +158,9 @@ export function CourseCard({ d, all, eager = false }) {
         <p className="cc-tags">
           <span className="cc-tag cc-age">{agesLabel(d.ages)}</span>
           <span className="cc-tag cc-level">{LEVELS[d.level]}</span>
+          <span className="cc-tag cc-len" title="Орієнтовно, при двох заняттях на тиждень">
+            ≈ {monthsLabel(courseLength(d).months)}<span className="sr-only">, {lessonsLabel(courseLength(d).lessons)}</span>
+          </span>
           {d.isNew && <span className="cc-new">Нове!</span>}
         </p>
         <h3 className="cc-title">{d.titleMain}{d.titleAccent && <> <em>{d.titleAccent}</em></>}</h3>

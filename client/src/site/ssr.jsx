@@ -10,6 +10,7 @@ import { SiteApp } from './Site.jsx';
 
 export * from './seo.js';
 export { SITE_DIRECTIONS } from './directions.js';
+export { ARTICLES } from './articles.js';
 
 /** HTML сторінки за адресою url і її мета (title, description, JSON-LD), яку сторінка віддала через useSeo. */
 export function render(url, boot) {

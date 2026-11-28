@@ -7,8 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "npm run build:server && concurrently -n tsc,api,web -c blue,red,gray \"tsc -p tsconfig.server.json --watch --preserveWatchOutput\" \"node --watch-path=dist/server dist/server/main.js\" \"vite\"",
-    "build": "vite build && npm run build:site && npm run build:server",
+    "dev": "node scripts/copy-pyodide.mjs && npm run build:server && concurrently -n tsc,api,web -c blue,red,gray \"tsc -p tsconfig.server.json --watch --preserveWatchOutput\" \"node --watch-path=dist/server dist/server/main.js\" \"vite\"",
+    "build": "node scripts/copy-pyodide.mjs && vite build && npm run build:site && npm run build:server",
     "build:site": "vite build --ssr src/site/ssr.jsx --outDir ../dist/site-ssr && node scripts/prerender.mjs",
     "build:server": "tsc -p tsconfig.server.json",
     "start": "node dist/server/main.js",
@@ -58,6 +58,7 @@
     "maath": "^0.10.8",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "pyodide": "^314.0.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",

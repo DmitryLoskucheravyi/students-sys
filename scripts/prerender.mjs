@@ -16,7 +16,7 @@ const dist = path.join(root, 'client', 'dist');
 const ssrDir = path.join(root, 'dist', 'site-ssr');
 
 const ssr = await import(pathToFileURL(path.join(ssrDir, 'ssr.js')).href);
-const { render, headTags, safeJson, robotsTxt, sitemapXml, llmsTxt, directionPath, INDEXNOW_KEY, SITE_DIRECTIONS } = ssr;
+const { render, headTags, safeJson, robotsTxt, sitemapXml, llmsTxt, directionPath, INDEXNOW_KEY, SITE_DIRECTIONS, ARTICLES } = ssr;
 
 /* ───────── Дані сайту ───────── */
 
@@ -119,6 +119,9 @@ const routes = [
   })),
   { url: '/prices', file: 'prices.html', priority: '0.8' },
   { url: '/faq', file: 'faq.html', priority: '0.7' },
+  // Статті для батьків: список і кожна стаття окремою сторінкою
+  { url: '/blog', file: 'blog.html', priority: '0.7' },
+  ...ARTICLES.map((a) => ({ url: `/blog/${a.slug}`, file: `blog/${a.slug}.html`, priority: '0.7' })),
   { url: '/reviews', file: 'reviews.html', priority: '0.6' },
   { url: '/projects', file: 'projects.html', priority: '0.6' },
   { url: '/privacy', file: 'privacy.html', priority: '0.2' },

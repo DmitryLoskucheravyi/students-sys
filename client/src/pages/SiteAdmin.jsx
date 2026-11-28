@@ -83,6 +83,7 @@ function Leads() {
           <div className="row-main">
             <h3>{l.name}</h3>
             <p><a className="lead-phone" href={telHref(l.phone)}><IconPhone size={16} />{l.phone}</a></p>
+            {l.contact && <p className="small">Зручніше: <b>{{ call: 'дзвінок', telegram: 'Telegram', viber: 'Viber' }[l.contact]}</b></p>}
             {l.note && <p className="small lead-note">{l.note}</p>}
             <p className="muted small">{dateTimeShort(String(l.created_at).replace('T', ' '))}</p>
           </div>

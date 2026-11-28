@@ -48,7 +48,9 @@ async function adminChat(): Promise<string | null> {
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Заявка адміну. Без бота чи адміна, або при збої заявка все одно лишається в базі й видна в кабінеті. */
-export async function sendLead(lead: { name: string; phone: string; note: string | null }): Promise<boolean> {
+const CONTACT_NAME = { call: 'дзвінок', telegram: 'Telegram', viber: 'Viber' } as const;
+
+export async function sendLead(lead: { name: string; phone: string; note: string | null; contact?: keyof typeof CONTACT_NAME | null }): Promise<boolean> {
   if (!token()) return false;
   const chat = await adminChat();
   if (!chat) return false;
@@ -56,6 +58,7 @@ export async function sendLead(lead: { name: string; phone: string; note: string
     '<b>Нова заявка з сайту</b>',
     `👤 ${escapeHtml(lead.name)}`,
     `📞 <a href="tel:${lead.phone}">${lead.phone}</a>`,
+    lead.contact ? `✉️ Зручніше: ${CONTACT_NAME[lead.contact]}` : null,
     lead.note ? `💬 ${escapeHtml(lead.note)}` : null,
   ].filter(Boolean).join('\n');
   return call('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true });

@@ -245,3 +245,27 @@ export const fitsAge = (d, f) => !f?.range || (d.ages[0] <= f.range[1] && d.ages
 
 /** Назва курсу відгуку: курс сайту (напрямок), а для старих відгуків — курс кабінету, до якого їх привʼязали. */
 export const reviewCourse = (r) => SITE_DIRECTIONS.find((d) => d.id === r.direction)?.title ?? r.course_title ?? '';
+
+/*
+ * Тривалість курсу для карток: ≈ N занять і ≈ N місяців.
+ * Оцінка з програми: 2 заняття на тему, 2 заняття на тиждень (≈ 8,7 на місяць). Заняття — 60 хвилин.
+ * Точне число для курсу можна задати полем lessons у напрямку — тоді воно береться замість оцінки.
+ */
+export const LESSONS_PER_TOPIC = 2;
+export const LESSONS_PER_WEEK = 2;
+export function courseLength(d) {
+  const topics = (d.courses ?? []).reduce((n, c) => n + (c.steps ?? []).reduce((m, s) => m + (s.topics?.length || 1), 0), 0);
+  const lessons = d.lessons ?? topics * LESSONS_PER_TOPIC;
+  const months = Math.max(1, Math.round(lessons / (LESSONS_PER_WEEK * 52 / 12)));
+  return { lessons, months };
+}
+const plural = (n, one, few, many) => {
+  const a = n % 10; const b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+  return many;
+};
+export const lessonsLabel = (n) => `${n} ${plural(n, 'заняття', 'заняття', 'занять')}`;
+export const monthsLabel = (n) => `${n} ${plural(n, 'місяць', 'місяці', 'місяців')}`;
+/** «≈ 32 заняття, ≈ 4 місяці»; без програми — порожньо */
+export const lengthLabel = (d) => { const l = courseLength(d); return l.lessons ? `≈ ${lessonsLabel(l.lessons)}, ≈ ${monthsLabel(l.months)}` : ''; };

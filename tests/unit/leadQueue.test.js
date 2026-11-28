@@ -102,3 +102,9 @@ test('без сховища (приватний режим) черга прац�
   assert.equal(q.pending(), 0);
   assert.equal(sent.length, 2);
 });
+
+test('спосіб звʼязку (дзвінок / Telegram / Viber) доходить до сервера', async () => {
+  const w = world(['ok']);
+  await w.q.add({ ...LEAD, contact: 'telegram' });
+  assert.equal(w.sent[0].contact, 'telegram');
+});

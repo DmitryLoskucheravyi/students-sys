@@ -6,6 +6,7 @@
 
 import { topicsWord } from './logic.js';
 import { SITE_DIRECTIONS } from './directions.js';
+import { ARTICLES, articlePath } from './articles.js';
 
 /** Основна адреса сайту. Для іншого домену: змінна VITE_SITE_URL під час збірки. */
 export const SITE_URL = String(import.meta.env?.VITE_SITE_URL || 'https://besmart-edu.vercel.app').replace(/\/+$/, '');
@@ -123,15 +124,15 @@ export function faqItems(site) {
     },
     {
       q: 'Як проходять заняття?',
-      a: 'Онлайн, наживо з викладачем: індивідуально або в групі до 6 дітей.',
+      a: 'Онлайн, наживо з викладачем: індивідуально або в групі до 6 дітей. Одне заняття триває 60 хвилин.',
     },
     {
       q: 'Що потрібно для занять?',
-      a: 'Комп’ютер з інтернетом. Досвід не потрібен.',
+      a: 'Комп’ютер або ноутбук з інтернетом і навушники з мікрофоном. Досвід не потрібен. Наймолодшим (6–8 років) на першому занятті варто, щоб хтось із батьків допоміг увімкнути звук і камеру.',
     },
     {
       q: 'Чи платний перший урок?',
-      a: 'Ні, він безкоштовний і ні до чого не зобов’язує.',
+      a: 'Ні, він безкоштовний і ні до чого не зобов’язує. Пробне заняття триває 45 хвилин: дитина з майбутнім викладачем робить свою першу гру, а батьки після уроку отримують рекомендацію курсу й формату.',
     },
     {
       q: 'Що після пробного уроку?',
@@ -523,6 +524,8 @@ export function llmsTxt(site, courses = []) {
     '',
     `- [Ціни](${abs('/prices')}): абонементи й вартість заняття`,
     `- [Питання й відповіді](${abs('/faq')}): вік, формат, ціни, пробне заняття`,
+    `- [Статті для батьків](${abs('/blog')}): з якого віку вчити, Scratch чи Python, користь від компʼютера`,
+    ...ARTICLES.map((x) => `  - [${x.title}](${abs(articlePath(x))}): ${clip(x.lead, 160)}`),
     ...(site?.reviews?.length ? [`- [Відгуки](${abs('/reviews')}): що кажуть батьки й учні`] : []),
     ...(site?.projects?.length ? [`- [Проєкти учнів](${abs('/projects')})`] : []),
     '',
@@ -539,4 +542,57 @@ export function llmsTxt(site, courses = []) {
     '',
   ];
   return lines.filter((l) => l !== null).join('\n');
+}
+
+/* ───────── Статті для батьків ───────── */
+
+export function blogMeta() {
+  return makeMeta({
+    title: 'Статті для батьків про програмування',
+    path: '/blog',
+    description: 'З якого віку вчити дитину програмуванню, Scratch чи Python, як зробити час за компʼютером корисним: прості відповіді для батьків.',
+    jsonLd: [
+      breadcrumbs([['Статті', '/blog']]),
+      {
+        '@type': 'Blog',
+        '@id': `${abs('/blog')}#blog`,
+        name: `Статті для батьків — ${SCHOOL}`,
+        url: abs('/blog'),
+        inLanguage: 'uk',
+        publisher: { '@id': ORG_ID },
+        blogPost: ARTICLES.map((a) => ({ '@type': 'BlogPosting', headline: a.title, url: abs(articlePath(a)), datePublished: a.published })),
+      },
+    ],
+  });
+}
+
+/** Стаття: Article з автором-школою, датою й хлібними крихтами. */
+export function articleMeta(a) {
+  const url = abs(articlePath(a));
+  return makeMeta({
+    title: a.title,
+    path: articlePath(a),
+    type: 'article',
+    description: a.description,
+    jsonLd: [
+      breadcrumbs([['Статті', '/blog'], [a.title, articlePath(a)]]),
+      {
+        '@type': 'Article',
+        '@id': `${url}#article`,
+        headline: a.title,
+        description: a.description,
+        abstract: a.lead,
+        url,
+        mainEntityOfPage: url,
+        datePublished: a.published,
+        dateModified: a.updated ?? a.published,
+        inLanguage: 'uk',
+        author: { '@id': ORG_ID },
+        publisher: { '@id': ORG_ID },
+        image: abs(OG_IMAGE),
+        timeRequired: `PT${a.minutes}M`,
+        about: { '@type': 'Thing', name: 'Програмування для дітей' },
+      },
+    ],
+  });
 }

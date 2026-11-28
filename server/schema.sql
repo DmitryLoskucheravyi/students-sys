@@ -419,6 +419,7 @@ CREATE TABLE IF NOT EXISTS leads (
   name VARCHAR(80) NOT NULL,
   phone VARCHAR(32) NOT NULL,
   note VARCHAR(500) NULL,
+  contact ENUM('call','telegram','viber') NULL,  -- як зручніше звʼязатися
   status ENUM('new','done') NOT NULL DEFAULT 'new',
   telegram_sent TINYINT(1) NOT NULL DEFAULT 0,
   client_key VARCHAR(64) NULL,

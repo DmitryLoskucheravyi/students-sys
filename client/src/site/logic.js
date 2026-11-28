@@ -2,6 +2,7 @@
  * Чисті функції сайту: без React і DOM, лише вхід → вихід. Покриті тестами в tests/unit/siteLogic.test.js.
  */
 import { plural } from '../fmt.js';
+import { lengthLabel } from './directions.js';
 
 /* ───────── Слова ───────── */
 
@@ -19,8 +20,9 @@ const TICKET_COLORS = ['red', 'orange', 'amber', 'green', 'teal', 'blue', 'viole
 export const ticketClass = (color) => `tk-${TICKET_COLORS.includes(color) ? color : 'red'}`;
 
 /** Підпис під назвою напрямку: скільки курсів (якщо їх кілька) і скільки тем загалом. */
+/** Під заголовком сторінки курсу: кількість курсів і тем, тривалість (≈ занять, ≈ місяців). */
 export function directionMeta(d) {
-  return [d.courses.length > 1 && coursesWord(d.courses.length), d.steps > 0 && topicsWord(d.steps)].filter(Boolean).join(', ');
+  return [d.courses.length > 1 && coursesWord(d.courses.length), d.steps > 0 && topicsWord(d.steps), d.courses && lengthLabel(d)].filter(Boolean).join(', ');
 }
 
 /* ───────── Ціни на головній ───────── */

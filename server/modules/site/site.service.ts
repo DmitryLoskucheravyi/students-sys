@@ -137,6 +137,8 @@ export class SiteService {
       name: str(b.name, "Ім'я", { max: 80 }).replace(/\s+/g, ' '),
       phone: normalizePhone(b.phone),
       note: str(b.note, 'Додатково', { max: 500, required: false }),
+      // Як зручніше звʼязатися; невідоме значення просто ігноруємо — заявка важливіша
+      contact: ['call', 'telegram', 'viber'].includes(b.contact) ? (b.contact as 'call' | 'telegram' | 'viber') : null,
     };
     if (lead.name.length < 2) throw bad("Вкажіть ім'я");
     // Браузер повторює заявку, доки не отримає відповідь (сервер міг спати). Той самий ключ — та сама заявка:

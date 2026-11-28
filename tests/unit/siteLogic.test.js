@@ -91,3 +91,12 @@ test('маскот біжить до відкритого кроку, але н�
   assert.equal(catStop(5, 5), 4);
   assert.equal(catStop(8, 5), 4);
 });
+
+test('тривалість курсу: з програми, 2 заняття на тему й 2 на тиждень', async () => {
+  const { courseLength, lengthLabel, SITE_DIRECTIONS } = await import('../../client/src/site/directions.js');
+  const py = SITE_DIRECTIONS.find((d) => d.id === 'python');
+  assert.deepEqual(courseLength(py), { lessons: 32, months: 4 });
+  assert.equal(lengthLabel(py), '≈ 32 заняття, ≈ 4 місяці');
+  assert.equal(courseLength({ ...py, lessons: 12 }).lessons, 12);
+  assert.equal(lengthLabel({ courses: [{}] }), '');
+});

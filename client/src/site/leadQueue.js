@@ -60,7 +60,7 @@ export function createLeadQueue({ storage, send, now = () => Date.now(), setTime
       if (now() - item.at > MAX_AGE_MS) { write(read().filter((i) => i.key !== item.key)); continue; }
       if ((item.next ?? 0) > now()) continue;
       try {
-        await send({ name: item.name, phone: item.phone, note: item.note, website: item.website, key: item.key });
+        await send({ name: item.name, phone: item.phone, note: item.note, contact: item.contact, website: item.website, key: item.key });
         write(read().filter((i) => i.key !== item.key));
       } catch (err) {
         if (isFinalError(err)) { write(read().filter((i) => i.key !== item.key)); continue; }

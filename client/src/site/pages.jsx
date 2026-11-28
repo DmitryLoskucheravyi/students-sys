@@ -14,14 +14,19 @@ import { FeatureArt } from './features.jsx';
 import { Bits, HeroArt, TrialPeek } from './hero.jsx';
 import { CourseList, DirectionSlider } from './direction.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
-import { directionMeta, subtopicsWord, topicsWord } from './logic.js';
+import { directionMeta, subtopicsWord } from './logic.js';
 import { Reveal } from './motion.jsx';
+import { ArticleCard } from './blog.jsx';
+import { ARTICLES } from './articles.js';
+import {
+  CourseDemo, CoursePath, CourseTimeline, CourseTrio, CourseWords, CourseWorries, FirstLast, FitQuiz, LessonFlow, PriceCalc,
+} from './courseBlocks.jsx';
 import {
   SCHOOL, coursesMeta, courseDescription, courseMeta, directionSlug, faqItems, faqMeta, findDirection, homeMeta,
   notFoundMeta, priceFacts, pricesMeta, privacyMeta, projectsMeta, reviewsMeta,
 } from './seo.js';
 import {
-  CourseCard, CtaBand, DirectionIcon, HomePlans, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
+  CourseCard, CtaBand, DirectionIcon, GiftCard, HomePlans, TrialBlock, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
   SectionHead, SiteData, SliderSection, siteImage, useSeo,
 } from './parts.jsx';
 
@@ -158,12 +163,16 @@ export function Home() {
 
       <DirectionSlider items={SITE_DIRECTIONS} />
 
+      <TrialBlock />
+
       {data?.plans?.length > 0 && (
         <section className="s-wrap s-sec">
           <SectionHead title="Ціни" to="/prices" more="Усі ціни" />
           <HomePlans plans={data.plans} />
         </section>
       )}
+
+      {data?.plans?.length > 0 && <GiftCard plans={data.plans} />}
 
       <section className="s-wrap s-sec">
         <SectionHead title="Як почати" />
@@ -190,6 +199,11 @@ export function Home() {
           {data.reviews.slice(0, 9).map((r) => <ReviewCard key={r.id} r={r} />)}
         </SliderSection>
       )}
+
+      <section className="s-wrap s-sec">
+        <SectionHead title="Статті для батьків" to="/blog" more="Усі статті" />
+        <div className="s-posts">{ARTICLES.slice(0, 3).map((a) => <ArticleCard key={a.slug} a={a} />)}</div>
+      </section>
 
       <section className="s-wrap s-sec s-faq-sec">
         <SectionHead title="Часті питання" to="/faq" more="Усі питання" />
@@ -250,7 +264,12 @@ export function PricesPage() {
   return (
     <ListPage page={{ ...PAGES.prices, lead: pricesLead }} meta={pricesMeta} list={(d) => d.plans}
       empty="Ціни уточнюйте телефоном або залиште заявку — ми зателефонуємо."
-      render={(items) => <div className="s-tickets">{items.map((p) => <PlanTicket key={p.id} p={p} />)}</div>} />
+      render={(items) => (
+        <>
+          <div className="s-tickets">{items.map((p) => <PlanTicket key={p.id} p={p} />)}</div>
+          <GiftCard plans={items} inline />
+        </>
+      )} />
   );
 }
 
@@ -273,7 +292,6 @@ function Program({ course, index, total, last }) {
         {several && <p className="s-program-part">Курс {index + 1} з {total}</p>}
         <h2>{several ? course.title : 'Програма'}</h2>
         {several && course.summary && <p className="s-program-sum">{course.summary}</p>}
-        <p>{topicsWord(course.steps.length)}</p>
       </div>
       <div className="s-program-main">
         <ol className="s-program">
@@ -346,7 +364,22 @@ function CourseView({ course }) {
         <span className="s-course-hero-mark" aria-hidden="true">{course.icon_image ? <img src={siteImage(course.icon_image)} alt="" /> : <CourseIcon course={course} size={320} />}</span>
       </section>
 
+      {/* Кольори курсу (як на його картці) для блоків сторінки: courseBlocks.jsx, стилі .cx у site.css */}
+      <div className="cx-scope" style={{ '--cx-accent': course.look?.accent, '--cx-soft': course.look?.dark ? `color-mix(in srgb, ${course.look.accent} 16%, #fff)` : course.look?.bg, '--cx-on': course.look?.onAccent }}>
+      <CourseDemo d={course} />
+
       {withSteps.map((c, k) => <Program key={c.id} course={c} index={k} total={withSteps.length} last={k === withSteps.length - 1} />)}
+
+      <CourseTimeline d={course} plans={data?.plans} />
+      <LessonFlow d={course} />
+      <FirstLast d={course} />
+      <CourseTrio d={course} />
+      {data?.plans?.length > 0 && <PriceCalc d={course} plans={data.plans} />}
+      <CourseWords d={course} />
+      <CourseWorries d={course} />
+      <FitQuiz d={course} />
+      <CoursePath d={course} />
+      </div>
 
       {course.reviews.length > 0 && (
         <SliderSection title="Відгуки про курс" label="Відгуки про курс">

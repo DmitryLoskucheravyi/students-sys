@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { CourseIcon, themeClass } from '../courseLook.jsx';
 import { lessonsWord, money } from '../fmt.js';
 import { Button, IconButton } from '../ui.jsx';
-import { IconExternal, IconLeft, IconPhone, IconQuote, IconRight } from '../icons.jsx';
-import { CTA } from './content.js';
+import { IconClock, IconExternal, IconLeft, IconLesson, IconPeople, IconPhone, IconQuote, IconRight, IconSpark, IconTick, IconUser } from '../icons.jsx';
+import { CTA, GIFT, TRIAL } from './content.js';
 import { reviewCourse } from './directions.js';
 import { SeoSinkCtx, prettyPhone, telHref, useLead, useSite } from './ctx.js';
 import { abs, directionPath, fullTitle, OG_IMAGE, pageJsonLd, safeJson } from './seo.js';
@@ -286,6 +286,79 @@ export function CtaBand({ title = CTA.title, text = CTA.text, note }) {
             </>
           )}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── Пробне заняття ───────── */
+
+const TRIAL_ICON = { clock: IconClock, teacher: IconUser, game: IconSpark, advice: IconTick, parents: IconPeople, prepare: IconLesson };
+
+/** Що буде на пробному занятті: тривалість, хто веде, що зробить дитина, що отримають батьки. */
+export function TrialBlock() {
+  const lead = useLead();
+  return (
+    <section className="s-wrap s-sec s-trial" aria-labelledby="s-trial-title">
+      <div className="s-trial-head">
+        <p className="s-trial-badge">Безкоштовно</p>
+        <h2 id="s-trial-title">{TRIAL.title}</h2>
+        <p className="s-trial-lead">{TRIAL.lead}</p>
+        <Button className="s-big" onClick={() => lead('Пробне заняття')}>Записатись на пробне</Button>
+      </div>
+      <ul className="s-trial-facts">
+        {TRIAL.facts.map((f) => {
+          const Icon = TRIAL_ICON[f.icon];
+          return (
+            <li key={f.title}>
+              <span className="s-trial-ico" aria-hidden="true"><Icon size={22} /></span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* ───────── Подарунковий сертифікат ───────── */
+
+/** Номінали — абонементи з кабінету на 4 і 8 занять (якщо таких немає — два найменші пакети). */
+export function giftPlans(plans = []) {
+  const byCount = GIFT.lessons.map((n) => plans.find((p) => Number(p.lessons_count) === n)).filter(Boolean);
+  return byCount.length ? byCount : plans.filter((p) => Number(p.lessons_count) > 1).slice(0, 2);
+}
+
+/** Картка «Подаруйте навичку»: номінал веде в заявку з позначкою, який сертифікат хочуть. */
+export function GiftCard({ plans, inline = false }) {
+  const lead = useLead();
+  const list = giftPlans(plans);
+  if (!list.length) return null;
+  return (
+    <section className={inline ? 's-sec' : 's-wrap s-sec'} aria-labelledby="s-gift-title">
+      <div className="s-gift">
+        <div className="s-gift-text">
+          <h2 id="s-gift-title">{GIFT.title}</h2>
+          <p>{GIFT.lead}</p>
+        </div>
+        <ul className="s-gift-amounts">
+          {list.map((p) => (
+            <li key={p.id}>
+              <button type="button" className="s-gift-amount" onClick={() => lead(`Подарунковий сертифікат: ${money(p.total)}, ${lessonsWord(p.lessons_count)}`)}>
+                <strong>{money(p.total)}</strong>
+                <span>{lessonsWord(p.lessons_count)}</span>
+                <em>Подарувати<IconRight size={16} /></em>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <svg className="s-gift-bow" viewBox="0 0 120 120" aria-hidden="true">
+          <rect x="18" y="48" width="84" height="58" rx="8" />
+          <rect x="12" y="34" width="96" height="18" rx="5" />
+          <path d="M60 34v72" />
+          <path d="M60 34c-10-20-34-22-30-6 2 7 18 7 30 6zM60 34c10-20 34-22 30-6-2 7-18 7-30 6z" />
+        </svg>
       </div>
     </section>
   );
