@@ -6,6 +6,7 @@ import { lessonsWord, money } from '../fmt.js';
 import { Button, IconButton } from '../ui.jsx';
 import { IconExternal, IconLeft, IconPhone, IconQuote, IconRight } from '../icons.jsx';
 import { CTA } from './content.js';
+import { reviewCourse } from './directions.js';
 import { SeoSinkCtx, prettyPhone, telHref, useLead, useSite } from './ctx.js';
 import { abs, directionPath, fullTitle, OG_IMAGE, pageJsonLd, safeJson } from './seo.js';
 import { coursesWord, homePlans, initials, ticketClass, topicsWord } from './logic.js';
@@ -189,7 +190,7 @@ export function ReviewCard({ r }) {
         <span className="s-review-ava" aria-hidden="true">{initials(r.author)}</span>
         <span>
           <strong>{r.author}</strong>
-          {(r.author_role || r.course_title) && <small>{[r.author_role, r.course_title].filter(Boolean).join(', ')}</small>}
+          {(r.author_role || reviewCourse(r)) && <small>{[r.author_role, reviewCourse(r)].filter(Boolean).join(', ')}</small>}
         </span>
       </figcaption>
     </figure>

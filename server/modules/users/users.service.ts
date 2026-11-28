@@ -93,6 +93,56 @@ export class UsersService {
     return withRooms(rows);
   }
 
+  async overview(idValue: string) {
+    const userId = id(idValue);
+    const [user] = await q(`SELECT ${FIELDS} FROM users WHERE id = ? AND role IN ('teacher','student')`, [userId]);
+    if (!user) throw notFound('Людину не знайдено');
+    if (user.role === 'teacher') {
+      const [courses, [next], [done]] = await Promise.all([
+        // Курси вчителя: де він закріплений за учнями або веде уроки курсу
+        q(`SELECT c.id, c.title, (SELECT COUNT(*) FROM course_students cs WHERE cs.course_id = c.id) AS students FROM courses c
+            WHERE c.id IN (SELECT course_id FROM course_students WHERE teacher_id = ?
+              UNION SELECT l.course_id FROM lessons l JOIN lesson_schedules sc ON sc.lesson_id = l.id
+                WHERE sc.teacher_id = ? AND sc.is_active = 1 AND l.is_active = 1 AND l.course_id IS NOT NULL)
+            ORDER BY c.title`, [userId, userId]),
+        q(`SELECT ls.starts_at, l.title FROM lesson_sessions ls JOIN lesson_schedules sc ON sc.id = ls.schedule_id JOIN lessons l ON l.id = ls.lesson_id
+            WHERE sc.teacher_id = ? AND ls.status = 'scheduled' AND ls.starts_at >= NOW() ORDER BY ls.starts_at LIMIT 1`, [userId]),
+        q(`SELECT COUNT(*) AS n FROM lesson_sessions ls JOIN lesson_schedules sc ON sc.id = ls.schedule_id
+            WHERE sc.teacher_id = ? AND ls.status = 'completed'`, [userId]),
+      ]);
+      return { user, courses, next: next ?? null, lessons_done: Number(done.n) };
+    }
+    const [courses, subscriptions, [att], [hw], [quiz], [next], [last]] = await Promise.all([
+      q(`SELECT c.id, c.title, t.name AS teacher_name FROM course_students cs JOIN courses c ON c.id = cs.course_id
+          LEFT JOIN users t ON t.id = cs.teacher_id WHERE cs.student_id = ? ORDER BY c.title`, [userId]),
+      q(`SELECT s.id, s.name, s.lessons_total, s.lessons_total - s.lessons_used AS lessons_left, s.expires_on, s.status,
+            (s.expires_on < CURDATE()) AS is_expired
+          FROM subscriptions s WHERE s.student_id = ? ORDER BY s.id DESC`, [userId]),
+      q(`SELECT COALESCE(SUM(a.attended = 1), 0) AS attended, COALESCE(SUM(a.attended = 0), 0) AS missed
+          FROM attendance a JOIN lesson_sessions ls ON ls.id = a.session_id WHERE a.student_id = ? AND ls.status = 'completed'`, [userId]),
+      q(`SELECT COUNT(*) AS submitted, COALESCE(SUM(status = 'accepted'), 0) AS accepted, AVG(grade) AS avg_grade
+          FROM submissions WHERE student_id = ?`, [userId]),
+      q(`SELECT COUNT(*) AS assigned, COALESCE(SUM(submitted_at IS NOT NULL), 0) AS done,
+            AVG(CASE WHEN submitted_at IS NOT NULL AND max_score > 0 THEN score * 100 / max_score END) AS avg_percent
+          FROM quiz_assignments WHERE student_id = ?`, [userId]),
+      q(`SELECT ls.starts_at, l.title FROM schedule_students ss JOIN lesson_sessions ls ON ls.schedule_id = ss.schedule_id
+          JOIN lessons l ON l.id = ls.lesson_id
+          WHERE ss.student_id = ? AND ls.status = 'scheduled' AND ls.starts_at >= NOW() ORDER BY ls.starts_at LIMIT 1`, [userId]),
+      q(`SELECT ls.starts_at, l.title FROM attendance a JOIN lesson_sessions ls ON ls.id = a.session_id JOIN lessons l ON l.id = ls.lesson_id
+          WHERE a.student_id = ? AND a.attended = 1 ORDER BY ls.starts_at DESC LIMIT 1`, [userId]),
+    ]);
+    const num = (v: unknown) => (v == null ? null : Math.round(Number(v) * 10) / 10);
+    return {
+      user,
+      courses,
+      subscriptions: subscriptions.map((s: Row) => ({ ...s, is_expired: Boolean(s.is_expired), lessons_left: Number(s.lessons_left) })),
+      attendance: { attended: Number(att.attended), missed: Number(att.missed), last: last ?? null },
+      homework: { submitted: Number(hw.submitted), accepted: Number(hw.accepted), avg_grade: num(hw.avg_grade) },
+      quizzes: { assigned: Number(quiz.assigned), done: Number(quiz.done), avg_percent: num(quiz.avg_percent) },
+      next: next ?? null,
+    };
+  }
+
   async create(body: any) {
     const role = body?.role;
     if (!['teacher', 'student'].includes(role)) throw bad('Роль: вчитель або учень');

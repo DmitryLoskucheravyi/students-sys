@@ -63,7 +63,7 @@ function QuizForm({ quiz }) {
 
   return (
     <>
-      <Link to={quiz ? `/quizzes/${quiz.id}` : '/homework?tab=quizzes'} className="back"><IconLeft size={18} /> {quiz ? quiz.title : 'Тести'}</Link>
+      <Link to={quiz ? `/quizzes/${quiz.id}` : '/quizzes'} className="back"><IconLeft size={18} /> {quiz ? quiz.title : 'Тести'}</Link>
       <PageHead title={quiz ? 'Редагувати тест' : 'Новий тест'}>
         <Button variant="ghost" icon={<IconSpark size={18} />} onClick={() => setAiOpen(true)}>Вставити з ШІ</Button>
       </PageHead>

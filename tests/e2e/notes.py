@@ -105,8 +105,11 @@ with sync_playwright() as pw:
     # --- Видалення виданого абонемента
     p.locator(".rail-nav a", has_text="Абонементи").click(); p.wait_for_load_state("networkidle")
     subs = api(ctx, "GET", "/subscriptions").json()
-    s = subs[0]
-    row = p.locator(".sub-row").first
+    closed_of = lambda x: x["status"] == "closed" or x["is_expired"] or x["lessons_left"] <= 0
+    active = [x for x in subs if not closed_of(x)]
+    expect(p.locator(".sub-row")).to_have_count(len(active)); check("у вкладці «Активні» лише активні", True)
+    s = active[0]
+    row = p.locator(".sub-row", has_text=s["student_name"]).filter(has_text=s["name"]).first
     row.get_by_role("button", name="Змінити").click()
     p.get_by_role("dialog").get_by_role("button", name="Видалити абонемент").click()
     confirm = p.get_by_role("dialog", name=f"Видалити абонемент «{s['name']}» учня {s['student_name']}?")
@@ -114,7 +117,18 @@ with sync_playwright() as pw:
     confirm.get_by_role("button", name="Видалити").click(); toast(p, "Абонемент видалено")
     after = api(ctx, "GET", "/subscriptions").json()
     check("абонемент видалено", len(after) == len(subs) - 1 and all(x["id"] != s["id"] for x in after))
-    expect(p.locator(".sub-row")).to_have_count(len(subs) - 1); check("рядок зник зі списку", True)
+    expect(p.locator(".sub-row")).to_have_count(len(active) - 1); check("рядок зник зі списку", True)
+    # Закриті: окрема вкладка; списаний до нуля абонемент переходить туди сам
+    p.locator(".segmented label", has_text="Закриті").click()
+    expect(p.locator(".sub-row")).to_have_count(len(subs) - len(active)); check("вкладка «Закриті»", True)
+    last = active[1]
+    api(ctx, "POST", f"/subscriptions/{last['id']}/writeoffs", data={"lessons": last["lessons_left"]})
+    p.reload(); p.wait_for_load_state("networkidle")
+    p.locator(".segmented label", has_text="Закриті").click()
+    expect(p.locator(".sub-row")).to_have_count(len(subs) - len(active) + 1)
+    check("уроки скінчились — абонемент у закритих з позначкою", p.locator(".sub-state[aria-label='Уроки закінчились']").count() >= 1)
+    p.locator(".segmented label", has_text="Активні").click()
+    expect(p.locator(".sub-row")).to_have_count(len(active) - 2); check("і зник з активних", True)
     check("повторне видалення: 404", api(ctx, "DELETE", f"/subscriptions/{s['id']}").status == 404)
 
     # --- Видалення виду: виданий не видаляється, невиданий видаляється
@@ -129,6 +143,27 @@ with sync_playwright() as pw:
     toast(p, "Абонемент видалено")
     expect(p.locator(".ticket", has_text="Річний ритм")).to_have_count(0)
     check("невиданий вид видалено", all(x["name"] != "Річний ритм" for x in api(ctx, "GET", "/plans").json()))
+
+    # --- Люди: клік на імʼя відкриває картку людини
+    p.locator(".rail-nav a", has_text="Люди").click(); p.wait_for_load_state("networkidle")
+    p.locator(".person-row", has_text="Дарина Бойко").get_by_role("button", name="Дарина Бойко").click()
+    card = p.get_by_role("dialog", name="Дарина Бойко")
+    expect(card.locator(".person-facts")).to_be_visible()
+    text = card.inner_text()
+    check("картка учня: курси, абонементи, відвідування, ДЗ, тести",
+          all(x in text for x in ["КУРСИ", "АБОНЕМЕНТИ", "ВІДВІДУВАННЯ", "ДОМАШНІ ЗАВДАННЯ", "ТЕСТИ", "Логін: boiko"]), text[:300])
+    shot(p, "person-card")
+    card.get_by_role("button", name="Редагувати").click()
+    expect(p.get_by_role("dialog").get_by_label("Ім'я та прізвище")).to_be_visible(); check("з картки — у редагування", True)
+    p.keyboard.press("Escape")
+    p.locator(".page-tools .segmented label", has_text="Вчителі").click()
+    p.locator(".person-row").first.locator(".person-open").click()
+    expect(p.get_by_role("dialog").locator(".person-facts")).to_contain_text("Веде курси")
+    check("картка вчителя: курси, які веде", "Немає" not in p.get_by_role("dialog").locator(".person-fact", has_text="Веде курси").inner_text())
+    boiko = next(u for u in api(ctx, "GET", "/users").json() if u["login"] == "boiko")
+    ov = api(ctx, "GET", f"/users/{boiko['id']}/overview").json()
+    check("API картки: дані учня", ov["user"]["login"] == "boiko" and "attendance" in ov and isinstance(ov["subscriptions"], list))
+    check("API картки: чужа роль — 404", api(ctx, "GET", "/users/1/overview").status == 404)
     b.close()
 
 fails = [n for n, ok in results if not ok]

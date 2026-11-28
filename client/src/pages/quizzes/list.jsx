@@ -240,14 +240,18 @@ export function QuizList({ isManager }) {
 }
 
 /* Учень: тести на сторінці завдань */
-export function MyQuizzes() {
-  const { data } = useData('/quizzes/my');
+/** Тести учня. standalone — окрема вкладка: із завантаженням і порожнім станом, без власного заголовка. */
+export function MyQuizzes({ standalone = false }) {
+  const { data, loading, error, reload } = useData('/quizzes/my');
+  if (standalone && error) return <ErrorNote text={error} onRetry={reload} />;
+  if (standalone && !data) return loading ? <Loader /> : null;
+  if (standalone && !data.length) return <Empty icon={<IconQuiz size={36} />} title="Тестів поки немає" />;
   if (!data?.length) return null;
   const open = data.filter((a) => !a.submitted_at).length;
   const now = nowLocal();
   return (
     <section className="hw-group">
-      <h2>Тести {open > 0 && <span className="count">{open}</span>}</h2>
+      {!standalone && <h2>Тести {open > 0 && <span className="count">{open}</span>}</h2>}
       <ul className="rows">
         {data.map((a) => (
           <li key={a.id}>

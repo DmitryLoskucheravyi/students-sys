@@ -126,6 +126,10 @@ async function migrate(conn: Connection, { hadRoster, hadSchedules, hadDirection
     await conn.query('ALTER TABLE leads ADD COLUMN client_key VARCHAR(64) NULL');
     await conn.query('ALTER TABLE leads ADD UNIQUE KEY uq_leads_client_key (client_key)');
   }
+  // Відгуки привʼязуються до курсу сайту (напрямку), а не до курсу кабінету
+  if (!(await columnInfo(conn, 'reviews', 'direction'))) {
+    await conn.query('ALTER TABLE reviews ADD COLUMN direction VARCHAR(40) NULL AFTER course_id');
+  }
   if (hadSchedules && !hadRoster) {
     await conn.query(
       `INSERT IGNORE INTO schedule_students (schedule_id, student_id)

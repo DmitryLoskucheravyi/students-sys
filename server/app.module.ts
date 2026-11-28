@@ -7,6 +7,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { HomeworkModule } from './modules/homework/homework.module.js';
 import { LessonsModule } from './modules/lessons/lessons.module.js';
 import { NotesModule } from './modules/notes/notes.module.js';
+import { CertificatesModule } from './modules/certificates/certificates.module.js';
 import { PlansModule } from './modules/plans/plans.module.js';
 import { QuizzesModule } from './modules/quizzes/quizzes.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
@@ -29,6 +30,7 @@ import { UsersModule } from './modules/users/users.module.js';
     QuizzesModule,
     SiteModule,
     NotesModule,
+    CertificatesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: AccessGuard }],
 })

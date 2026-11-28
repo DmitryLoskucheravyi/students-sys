@@ -56,6 +56,9 @@ const subCode = (s) => {
   if (s.lessons_left <= 0) return 'empty';
   return s.lessons_left <= 1 ? 'ending' : 'active';
 };
+/** Закритий: закрили вручну, минув термін або скінчились уроки. Такий іде з основного списку у вкладку «Закриті». */
+const isClosed = (s) => subCode(s) === 'closed' || subCode(s) === 'expired' || subCode(s) === 'empty';
+
 function SubStateIcon({ s }) {
   const [cls, Icon] = SUB_ICON[subCode(s)];
   const text = subState(s)[1];
@@ -63,7 +66,7 @@ function SubStateIcon({ s }) {
 }
 
 export default function Subscriptions() {
-  const [tab, setTab] = useState('issued');
+  const [tab, setTab] = useState('active'); // active, closed — видані; plans — види
   const subs = useData('/subscriptions');
   const plans = useData('/plans');
   const [issuing, setIssuing] = useState(false);
@@ -71,25 +74,29 @@ export default function Subscriptions() {
   const [history, setHistory] = useState(null);
   const [writingOff, setWritingOff] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
+  const shownSubs = (subs.data ?? []).filter((s) => isClosed(s) === (tab === 'closed'));
 
   return (
     <>
-      <PageTools title="Абонементи" filtered={tab !== 'issued'} filters={
-        <Segmented value={tab} onChange={setTab} options={[{ value: 'issued', label: 'Видані' }, { value: 'plans', label: 'Види' }]} />
+      <PageTools title="Абонементи" filtered={tab !== 'active'} filters={
+        <Segmented value={tab} onChange={setTab} options={[{ value: 'active', label: 'Активні' }, { value: 'closed', label: 'Закриті' }, { value: 'plans', label: 'Види' }]} />
       }>
-        {tab === 'issued'
+        {tab !== 'plans'
           ? <Button icon={<IconPlus size={18} />} onClick={() => setIssuing(true)}>Видати абонемент</Button>
           : <Button icon={<IconPlus size={18} />} onClick={() => setEditingPlan({})}>Новий абонемент</Button>}
       </PageTools>
 
-      {tab === 'issued' && (
+      {tab !== 'plans' && (
         <>
           {subs.error && <ErrorNote text={subs.error} onRetry={subs.reload} />}
           {!subs.data && subs.loading && <Loader />}
-          {subs.data && !subs.data.length && <Empty icon={<IconTicket size={36} />} title="Ще нікому не видано" />}
-          {subs.data?.length > 0 && (
+          {subs.data && !shownSubs.length && (
+            <Empty icon={<IconTicket size={36} />}
+              title={!subs.data.length ? 'Ще нікому не видано' : tab === 'closed' ? 'Закритих абонементів немає' : 'Активних абонементів немає'} />
+          )}
+          {shownSubs.length > 0 && (
             <ul className="rows">
-              {subs.data.map((s) => {
+              {shownSubs.map((s) => {
                 return (
                   <li key={s.id} className={`row sub-row ${ticketClass(s.color)}`}>
                     <i className="tk-bar" aria-hidden="true" />

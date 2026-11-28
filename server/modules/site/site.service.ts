@@ -77,7 +77,7 @@ async function settings(): Promise<Record<Setting, string>> {
   return out;
 }
 
-const REVIEW_SELECT = `SELECT r.id, r.author, r.author_role, r.text, r.course_id, r.is_published, r.created_at, c.title AS course_title
+const REVIEW_SELECT = `SELECT r.id, r.author, r.author_role, r.text, r.course_id, r.direction, r.is_published, r.created_at, c.title AS course_title
   FROM reviews r LEFT JOIN courses c ON c.id = r.course_id`;
 
 function parseReview(b: any) {
@@ -85,9 +85,17 @@ function parseReview(b: any) {
     author: str(b.author, "Ім'я", { max: 80 }),
     author_role: str(b.author_role, 'Хто це', { max: 60, required: false }),
     text: str(b.text, 'Відгук', { max: 1200 }),
-    course_id: b.course_id ? id(b.course_id, 'Курс') : null,
+    // Курс сайту: id напрямку (список напрямків — у коді сайту). Обрали курс сайту — стара привʼязка до курсу кабінету знімається
+    direction: reviewDirection(b.direction),
+    course_id: b.direction ? null : b.course_id ? id(b.course_id, 'Курс') : null,
     is_published: b.is_published === false || b.is_published === 0 ? 0 : 1,
   };
+}
+
+function reviewDirection(v: unknown): string | null {
+  if (v == null || v === '') return null;
+  if (typeof v !== 'string' || !/^[a-z0-9-]{1,40}$/.test(v)) throw bad('Невідомий курс');
+  return v;
 }
 
 /** Публічна частина: те, що бачить відвідувач сайту. Нічого особистого: ні учнів, ні вчителів. */

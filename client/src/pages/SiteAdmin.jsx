@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, uploadForm, useData } from '../api.js';
 import { CourseIcon } from '../courseLook.jsx';
+import { SITE_DIRECTIONS, reviewCourse } from '../site/directions.js';
 import { dateTimeShort, lessonsWord, money } from '../fmt.js';
 import { Button, Checkbox, Empty, ErrorNote, IconButton, Input, Loader, Modal, PageTools, PhoneInput, Segmented, Select, Status, Textarea, useAction, useUI } from '../ui.jsx';
 import { phoneForSave } from '../phone.js';
@@ -117,7 +118,7 @@ function Reviews({ state, onEdit }) {
         <li key={r.id} className="row review-row">
           <div className="row-main">
             <h3>{r.author}</h3>
-            {(r.author_role || r.course_title) && <p className="muted small">{[r.author_role, r.course_title].filter(Boolean).join(', ')}</p>}
+            {(r.author_role || reviewCourse(r)) && <p className="muted small">{[r.author_role, reviewCourse(r)].filter(Boolean).join(', ')}</p>}
             <p className="review-text">{r.text}</p>
           </div>
           {!r.is_published && <Status kind="cancelled">Прихований</Status>}
@@ -135,14 +136,14 @@ function ReviewForm({ review, onClose, onSaved }) {
   const isNew = !review.id;
   const [author, setAuthor] = useState(review.author ?? '');
   const [role, setRole] = useState(review.author_role ?? '');
-  const [courseId, setCourseId] = useState(review.course_id ?? null);
+  // Курс — із курсів сайту (лендингу). Старий відгук без нього лишає свою привʼязку, доки не оберуть курс сайту
+  const [direction, setDirection] = useState(review.direction ?? null);
   const [text, setText] = useState(review.text ?? '');
   const [published, setPublished] = useState(review.is_published !== 0);
-  const { data: showcase } = useData('/site-admin/showcase');
   const [run, busy] = useAction();
   const submit = async (e) => {
     e.preventDefault();
-    const body = { author, author_role: role, course_id: courseId, text, is_published: published };
+    const body = { author, author_role: role, direction, text, is_published: published };
     const ok = await run(() => api(isNew ? '/site-admin/reviews' : `/site-admin/reviews/${review.id}`, { method: isNew ? 'POST' : 'PATCH', body }), isNew ? 'Відгук додано' : 'Зміни збережено');
     if (ok) onSaved();
   };
@@ -153,8 +154,9 @@ function ReviewForm({ review, onClose, onSaved }) {
           <Input label="Ім'я" required maxLength={80} value={author} onChange={(e) => setAuthor(e.target.value)} />
           <Input label="Хто це" hint="Наприклад: учень, мама учня" maxLength={60} value={role} onChange={(e) => setRole(e.target.value)} />
         </div>
-        <Select label="Курс" value={courseId} onChange={setCourseId} clearable placeholder="Без курсу"
-          options={(showcase?.courses ?? []).map((c) => ({ value: c.id, label: c.title, icon: <CourseIcon course={c} size={16} /> }))} />
+        <Select label="Курс" value={direction} onChange={setDirection} clearable
+          placeholder={!direction && review.course_title ? review.course_title : 'Без курсу'}
+          options={SITE_DIRECTIONS.map((d) => ({ value: d.id, label: d.title, icon: <CourseIcon course={d} size={16} /> }))} />
         <Textarea label="Відгук" required rows={6} maxLength={1200} value={text} onChange={(e) => setText(e.target.value)} />
         <Checkbox checked={published} onChange={setPublished}>Показувати на сайті</Checkbox>
         <div className="form-actions">

@@ -28,7 +28,7 @@ export function QuizDetail() {
 
   const removeQuiz = async () => {
     const yes = await confirm({ title: `Видалити тест «${quiz.title}»?`, text: 'Результати учнів теж зникнуть.', action: 'Видалити', danger: true });
-    if (yes && (await run(() => api(`/quizzes/${quiz.id}`, { method: 'DELETE' }), 'Тест видалено'))) navigate('/homework?tab=quizzes');
+    if (yes && (await run(() => api(`/quizzes/${quiz.id}`, { method: 'DELETE' }), 'Тест видалено'))) navigate('/quizzes');
   };
   const reset = async (a) => {
     const yes = await confirm({ title: `Дати ${a.student_name} ще одну спробу?`, text: `Поточний результат ${a.score} з ${a.max_score} буде стерто.`, action: 'Дати спробу' });
@@ -41,7 +41,7 @@ export function QuizDetail() {
 
   return (
     <>
-      <Link to="/homework?tab=quizzes" className="back"><IconLeft size={18} /> Тести</Link>
+      <Link to="/quizzes" className="back"><IconLeft size={18} /> Тести</Link>
       <PageHead title={quiz.title}>
         {quiz.status === 'approved' && <Button variant="ghost" icon={<IconExternal size={18} />} onClick={() => setSharing(true)}>{quiz.share_token ? 'Посилання' : 'Поділитися посиланням'}</Button>}
         {isManager && quiz.status === 'approved' && <Button icon={<IconUser size={18} />} onClick={() => setAssigning({})}>Відкрити учневі</Button>}

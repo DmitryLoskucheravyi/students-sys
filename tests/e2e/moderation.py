@@ -49,7 +49,7 @@ with sync_playwright() as pw:
 
     # 1. Вчитель створює тест: він іде на модерацію
     tc, t = new(b); login(t, "teacher", "teacher123")
-    t.goto(f"{APP}/homework?tab=quizzes"); t.wait_for_load_state("networkidle")
+    t.goto(f"{APP}/quizzes"); t.wait_for_load_state("networkidle")
     t.get_by_role("button", name="Новий тест").click(); t.wait_for_url("**/quizzes/new")
     check("тест вчителя на модерації", api(tc, "POST", "/quizzes", data={**QUIZ, "title": "JS від вчителя"}).json()["status"] == "pending")
     tq = api(tc, "GET", "/quizzes").json()
@@ -58,12 +58,12 @@ with sync_playwright() as pw:
     check("вчитель не схвалює сам", api(tc, "POST", f"/quizzes/{jsq}/approve").status == 403)
     check("вчитель не бачить чужий тест", api(tc, "GET", f"/quizzes/{quizzes[0]['id']}").status == 404)
     check("неперевірений тест не відкрити учневі", api(mc, "POST", f"/quizzes/{jsq}/assignments", data={"student_id": my[0]["student_id"]}).status == 400)
-    t.goto(f"{APP}/homework?tab=quizzes"); t.wait_for_load_state("networkidle")
+    t.goto(f"{APP}/quizzes"); t.wait_for_load_state("networkidle")
     expect(t.locator("main")).to_contain_text("На модерації"); check("вкладка тестів у вчителя зі статусом", True)
     shot(t, "is3-teacher-tests")
 
     # 2. Менеджер: розділ модерації, бейдж, відхилення з причиною, повторне надсилання, схвалення
-    m.goto(f"{APP}/homework?tab=quizzes"); m.wait_for_load_state("networkidle"); m.wait_for_timeout(300)
+    m.goto(f"{APP}/quizzes"); m.wait_for_load_state("networkidle"); m.wait_for_timeout(300)
     check("розділ «На модерації»", m.locator(".moderation").count() == 1 and "JS від вчителя" in m.locator(".moderation").inner_text())
     check("бейдж модерації в навігації", m.locator(".rail .nav-badge").first.inner_text() == "1")
     gen = m.locator("section[aria-label='Усі тести']").inner_text()

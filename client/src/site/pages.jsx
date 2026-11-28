@@ -307,7 +307,8 @@ export function CoursePage() {
   const { data } = useSite();
   const found = findDirection(SITE_DIRECTIONS, slug);
   if (!found) return <NotFound title="Курс не знайдено" />;
-  return <CourseView course={{ ...found, reviews: data?.reviews ?? [] }} />;
+  // Відгуки саме про цей курс
+  return <CourseView course={{ ...found, reviews: (data?.reviews ?? []).filter((r) => r.direction === found.id) }} />;
 }
 
 /** Курс: крихти, шапка, програми його курсів по черзі, відгуки, інші курси. */

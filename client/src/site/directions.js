@@ -242,3 +242,6 @@ export const AGE_FILTERS = [
   { id: '14-18', label: '14–18', range: [14, 18] },
 ];
 export const fitsAge = (d, f) => !f?.range || (d.ages[0] <= f.range[1] && d.ages[1] >= f.range[0]);
+
+/** Назва курсу відгуку: курс сайту (напрямок), а для старих відгуків — курс кабінету, до якого їх привʼязали. */
+export const reviewCourse = (r) => SITE_DIRECTIONS.find((d) => d.id === r.direction)?.title ?? r.course_title ?? '';

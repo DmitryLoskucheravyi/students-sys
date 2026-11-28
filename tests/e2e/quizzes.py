@@ -39,12 +39,14 @@ with sync_playwright() as pw:
     users = {u["login"]: u["id"] for u in api(mc, "GET", "/users").json()}
     web = next(c for c in api(mc, "GET", "/courses").json() if c["title"] == "Веброзробка")
 
-    # 1. Сторінка «Завдання» і вкладка тестів
-    check("у навігації «Завдання»", m.locator(".rail-nav a", has_text="Завдання").count() == 1 and m.locator(".rail-nav a", has_text="Домашні").count() == 0)
+    # 1. ДЗ і тести — окремі вкладки
+    check("у навігації окремо «ДЗ» і «Тести»", m.locator(".rail-nav a", has_text="ДЗ").count() == 1 and m.locator(".rail-nav a", has_text="Тести").count() == 1)
     m.goto(f"{APP}/homework"); m.wait_for_load_state("networkidle")
-    expect(m.locator("h1")).to_have_text("Завдання"); check("сторінка називається «Завдання»", True)
-    m.get_by_role("radio", name="Тести").click(); m.wait_for_load_state("networkidle")
-    expect(m.locator(".quiz-row", has_text="React: основи")).to_be_visible(); check("вкладка «Тести» показує тести", "tab=quizzes" in m.url)
+    expect(m.locator("h1")).to_have_text("Домашні завдання"); check("сторінка ДЗ без тестів", m.locator(".quiz-row").count() == 0 and m.locator(".segmented").count() == 0)
+    m.locator(".rail-nav a", has_text="Тести").click(); m.wait_for_load_state("networkidle")
+    expect(m.locator(".quiz-row", has_text="React: основи")).to_be_visible(); check("вкладка «Тести» показує тести", m.url.endswith("/quizzes"), m.url)
+    m.goto(f"{APP}/quizzes"); m.wait_for_load_state("networkidle")
+    check("стара адреса тестів веде на вкладку «Тести»", m.url.endswith("/quizzes"), m.url)
 
     # 2. Новий тест вручну: картинка, одна й кілька правильних
     m.get_by_role("button", name="Тест із ШІ").click(); m.wait_for_url("**/quizzes/new?import=1")
@@ -52,7 +54,7 @@ with sync_playwright() as pw:
     ai.get_by_label("Відповідь ШІ").fill("Назва: Швидкий\n\n? Два плюс два?\n+ 4\n- 3\n- 5")
     ai.get_by_role("button", name="Розставити питання").click()
     check("назва з відповіді ШІ підставилась", m.get_by_label("Назва тесту").input_value() == "Швидкий" and m.locator(".q-card").count() == 1)
-    m.goto(f"{APP}/homework?tab=quizzes"); m.wait_for_load_state("networkidle")
+    m.goto(f"{APP}/quizzes"); m.wait_for_load_state("networkidle")
     m.get_by_role("button", name="Новий тест").click(); m.wait_for_url("**/quizzes/new")
     m.get_by_label("Назва тесту").fill("JS: типи даних")
     c1 = m.locator(".q-card").nth(0)
@@ -152,7 +154,7 @@ with sync_playwright() as pw:
 
     # 5. Учень: сповіщення, проходження
     bp.reload(); bp.wait_for_load_state("networkidle")
-    expect(bp.locator(".rail-nav a", has_text="Завдання").locator(".nav-badge")).to_have_text("1"); check("кружечок сповіщення на «Завдання»", True)
+    expect(bp.locator(".rail-nav a", has_text="Тести").locator(".nav-badge")).to_have_text("1"); check("кружечок сповіщення на «Тести»", True)
     shot(bp, "q3-badge")
     before = api(bc, "GET", f"/quizzes/assignments/{aid}").json()
     check("до здачі учень не бачить правильних відповідей", all("correct" not in o for x in before["questions"] for o in x["options"]))
@@ -160,7 +162,7 @@ with sync_playwright() as pw:
     check("чужий учень не відкриє тест", api(other, "GET", f"/quizzes/assignments/{aid}").status == 403)
     bp.goto(f"{APP}/courses/{web['id']}"); bp.wait_for_selector(".road-row")
     check("тестів на роадмапі немає", bp.locator(".road-hw-item.is-quiz, .road-island").count() == 0)
-    bp.goto(f"{APP}/homework"); bp.locator(".quiz-row", has_text="JS: типи даних").click(); bp.wait_for_url(f"**/tests/{aid}"); bp.wait_for_selector(".q-img"); bp.wait_for_function("document.querySelector('.q-img').complete")
+    bp.goto(f"{APP}/quizzes"); bp.locator(".quiz-row", has_text="JS: типи даних").click(); bp.wait_for_url(f"**/tests/{aid}"); bp.wait_for_selector(".q-img"); bp.wait_for_function("document.querySelector('.q-img').complete")
     check("картинка показується учневі", bp.evaluate("document.querySelector('.q-img').naturalWidth") > 0)
     # Одне питання на екрані: одиночний вибір сам іде далі, «Назад» повертає, «Пропустити» для порожнього
     cur = lambda: bp.locator(".qr-count b").inner_text()
@@ -229,12 +231,19 @@ with sync_playwright() as pw:
     n1 = api(mk, "GET", "/notifications").json()
     check("оцінка вчителя дає сповіщення", n1["reviews"] == n0["reviews"] + 1 and n1["count"] == n0["count"] + 1, f"{n0} → {n1}")
     mp.goto(f"{APP}/homework"); mp.wait_for_load_state("networkidle")
-    expect(mp.locator(".nav-badge")).to_have_text(str(n1["count"]))
+    expect(mp.locator(".rail-nav a", has_text="ДЗ").locator(".nav-badge")).to_have_text(str(n1["reviews"]))
     expect(mp.locator(".row-link", has_text="Адаптивна картка профілю").locator(".new-dot")).to_be_visible(); check("нова оцінка позначена в списку", True)
-    expect(mp.locator(".hw-group", has_text="Тести").locator(".quiz-row", has_text="React: основи")).to_contain_text("Треба пройти"); check("учень бачить тести на сторінці завдань", True)
+    check("на сторінці ДЗ тестів немає", mp.locator(".quiz-row").count() == 0)
     shot(mp, "q6-student-tasks", full=True)
+    mp.locator(".rail-nav a", has_text="Тести").click(); mp.wait_for_load_state("networkidle")
+    expect(mp.locator(".quiz-row", has_text="React: основи")).to_contain_text("Треба пройти"); check("учень бачить тести на вкладці «Тести»", True)
+    mp.goto(f"{APP}/homework"); mp.wait_for_load_state("networkidle")
     mp.locator(".row-link", has_text="Адаптивна картка профілю").click(); mp.wait_for_load_state("networkidle")
-    expect(mp.locator(".nav-badge")).to_have_text(str(n1["count"] - 1)); check("перегляд роботи гасить сповіщення", True)
+    # Кружечок «ДЗ» — лише оцінки до домашніх; переглянута робота його гасить
+    hw_badge = mp.locator(".rail-nav a", has_text="ДЗ").locator(".nav-badge")
+    if n1["reviews"] > 1: expect(hw_badge).to_have_text(str(n1["reviews"] - 1))
+    else: expect(hw_badge).to_have_count(0)
+    check("перегляд роботи гасить сповіщення", True)
     api(tk, "POST", f"/homework/submissions/{sub['id']}/review", data={"status": "returned", "feedback": "Додай мобільну версію"})
     check("новий відгук знову сповіщає", api(mk, "GET", "/notifications").json()["reviews"] == 1)
     check("вчитель і менеджер без сповіщень", api(tk, "GET", "/notifications").json()["count"] == 0)
@@ -248,7 +257,7 @@ with sync_playwright() as pw:
     # 8. Телефон
     for w in [320, 390]:
         c, p = new(b, w, 760, touch=True); login(p, "student", "student123")
-        expect(p.locator(".rail-nav .nav-badge")).to_be_visible()
+        expect(p.locator(".rail-nav .nav-badge").first).to_be_visible()
         p.goto(f"{APP}/tests/{seed_a['id']}"); p.wait_for_selector(".qr-card")
         check(f"{w}px: проходження тесту без прокрутки вбік", overflow(p) <= 0, str(overflow(p)))
         sub_box = p.locator(".quiz-submit").bounding_box(); nav_box = p.locator(".rail-nav").bounding_box()
@@ -268,7 +277,7 @@ with sync_playwright() as pw:
     c.close()
 
     # 8б. Папки й пошук
-    m.goto(f"{APP}/homework?tab=quizzes"); m.wait_for_load_state("networkidle")
+    m.goto(f"{APP}/quizzes"); m.wait_for_load_state("networkidle")
     m.get_by_role("button", name="Нова папка").click()
     m.locator(".modal").get_by_label("Назва папки").fill("Frontend"); m.locator(".modal").get_by_role("button", name="Створити").click(); toast(m, "Папку створено")
     folder = m.locator(".folder-li", has_text="Frontend")

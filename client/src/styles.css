@@ -185,6 +185,9 @@ img { display: block; max-width: 100%; }
 .top-link.active { background: var(--paper); color: var(--red); }
 .top-theme { display: none; }
 @media (min-width: 480px) { .top-theme { display: grid; } }
+/* Вузький телефон: у менеджера зверху чотири розділи й профіль — кнопки трохи вужчі, щоб усе вмістилось */
+.rail-top-tools .top-link { width: 36px; }
+@media (min-width: 400px) { .rail-top-tools .top-link { width: 44px; } }
 .rail-nav a.only-desktop { display: none; }
 @media (min-width: 900px) { .rail-nav a.only-desktop { display: flex; } }
 .theme-btn.on-page { border: 1.5px solid var(--line); --ia: var(--red); }
@@ -1674,3 +1677,34 @@ button.stop:active { transform: scale(0.94); }
 .folder-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; flex: 1; min-width: 0; }
 .folder-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
 .folder-empty { padding: 16px 2px; border-top: 1px solid var(--line); }
+
+/* Профіль: аватарки розгортаються кнопкою */
+.profile-avatar .avatar-toggle { align-self: flex-start; }
+.avatar-toggle .chev { transition: transform 0.2s var(--ease); }
+.avatar-toggle[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.profile-avatar .collapse-inner > div { padding-top: 12px; }
+
+/* Люди: імʼя відкриває картку людини */
+.person-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.person-open:hover, .person-open:focus-visible { text-decoration-color: currentColor; }
+.person-card { display: flex; flex-direction: column; gap: 16px; }
+.person-card-head { display: flex; gap: 14px; align-items: center; }
+.person-card-head p { margin: 0; overflow-wrap: anywhere; }
+.person-facts { display: grid; gap: 12px; margin: 0; }
+.person-fact { display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.person-fact dt { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.person-fact dd { margin: 0; overflow-wrap: anywhere; }
+.person-fact dd p { margin: 2px 0 0; }
+.person-list { margin: 0; padding-left: 18px; }
+@media (min-width: 600px) {
+  .person-fact { grid-template-columns: 170px 1fr; gap: 12px; }
+}
+
+/* Сертифікати: форма й прев'ю (на телефоні — прев'ю зверху) */
+.cert { display: flex; flex-direction: column-reverse; gap: 20px; }
+.cert-preview { min-width: 0; }
+.cert-preview canvas { display: block; width: 100%; height: auto; aspect-ratio: 842.88 / 595.92; border-radius: 6px; background: #faf6ee; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 28px rgb(0 0 0 / 0.1); }
+@media (min-width: 900px) {
+  .cert { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; align-items: start; }
+  .cert-preview { position: sticky; top: 24px; }
+}

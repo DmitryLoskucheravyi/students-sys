@@ -33,11 +33,15 @@ with sync_playwright() as pw:
     # 1. Учень обирає аватарку в профілі
     sc, s = new(b); login(s, "student", "student123")
     check("без аватарки в меню ініціали", s.locator(".rail-user .avatar").inner_text() == "МШ")
-    s.goto(f"{APP}/profile"); s.wait_for_selector(".avatar-pick")
+    s.goto(f"{APP}/profile"); s.wait_for_selector(".avatar-pick", state="attached")
+    check("аватарки сховані, доки не натиснути кнопку", s.locator(".profile-avatar .collapse.is-open").count() == 0)
+    s.get_by_role("button", name="Змінити аватарку").click()
+    expect(s.locator(".profile-avatar .collapse.is-open")).to_have_count(1); check("кнопка розгортає аватарки", True)
     check("у наборі 20 аватарок і варіант без неї", s.locator(".avatar-opt").count() == 21)
     s.get_by_role("radio", name="Дебаг-качка").click(); toast(s, "Аватарку змінено")
     expect(s.locator(".rail-user .avatar.has-art")).to_be_visible(); check("меню одразу показує нову аватарку", True)
     check("обрана позначена", s.get_by_role("radio", name="Дебаг-качка").get_attribute("aria-checked") == "true")
+    expect(s.locator(".profile-avatar .collapse.is-open")).to_have_count(0); check("після вибору аватарки згортаються", True)
     s.screenshot(path=str(OUT / "avatar-profile.png"))
     s.reload(); s.wait_for_selector(".rail")
     check("аватарка зберігається після перезавантаження", api(sc, "GET", "/auth/me").json()["avatar"] == "duck" and s.locator(".rail-user .avatar.has-art").count() == 1)
@@ -50,7 +54,7 @@ with sync_playwright() as pw:
 
     # 3. Менеджер: своя аватарка й аватарка учня
     mc, m = new(b); login(m, "manager", "manager123")
-    m.goto(f"{APP}/profile"); m.get_by_role("radio", name="Галактичний мозок").click(); toast(m, "Аватарку змінено")
+    m.goto(f"{APP}/profile"); m.get_by_role("button", name="Змінити аватарку").click(); m.get_by_role("radio", name="Галактичний мозок").click(); toast(m, "Аватарку змінено")
     check("менеджер змінив свою аватарку", api(mc, "GET", "/auth/me").json()["avatar"] == "galaxy")
     m.goto(f"{APP}/people"); m.wait_for_load_state("networkidle")
     row = m.locator(".person-row", has_text="Дарина Бойко")
@@ -69,7 +73,7 @@ with sync_playwright() as pw:
     # 4. Телефон і темна тема
     for w, theme in [(320, "light"), (390, "dark")]:
         c, p = new(b, w, 760, theme=theme, touch=True); login(p, "student", "student123")
-        p.goto(f"{APP}/profile"); p.wait_for_selector(".avatar-pick")
+        p.goto(f"{APP}/profile"); p.get_by_role("button", name="Змінити аватарку").click(); p.wait_for_selector(".collapse.is-open .avatar-pick")
         check(f"{w}px {theme}: без прокрутки вбік", overflow(p) <= 0, str(overflow(p)))
         p.screenshot(path=str(OUT / f"avatar-{w}-{theme}.png"), full_page=True)
         c.close()

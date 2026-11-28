@@ -12,6 +12,12 @@ export class UsersController {
     return this.users.list(role);
   }
 
+  /** Картка людини для менеджера: курси, абонементи, відвідування, ДЗ, тести, найближче заняття. */
+  @Get(':id/overview')
+  overview(@Param('id') idValue: string) {
+    return this.users.overview(idValue);
+  }
+
   @Post()
   @HttpCode(201)
   create(@Body() body: any) {

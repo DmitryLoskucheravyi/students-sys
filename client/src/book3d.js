@@ -154,19 +154,29 @@ const FACES = ['smile', 'wink', 'surprised', 'happy'];
 const FW = 512; const FH = 732; // полотно однієї сторінки (пропорції W:H)
 const FK = (2 * FW) / 102;      // одиниця SVG → пікселі полотна: розворот 102 одиниці на дві сторінки
 
-/** Вираз kind у координатах SVG. blink: очі-крапки на мить заплющені. */
-function drawFace(g, kind, blink) {
+/**
+ * Вираз kind у координатах SVG. blink: очі на мить заплющені.
+ * look [x, y] від -1 до 1: куди дивляться зіниці (за курсором), 0,0 — прямо.
+ */
+function drawFace(g, kind, blink, look = [0, 0]) {
   const line = (d, width = 2.6) => {
     g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(new Path2D(d));
   };
-  const dot = (x, y, r) => {
-    if (blink) { line(`M${x - r} ${y} L${x + r} ${y}`); return; }
-    g.fillStyle = INK; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  // Око: біле яблуко з контуром, зіниця з відблиском; зіниця зсувається в бік look, не виходячи за біле
+  const eye = (x, y, big = false) => {
+    const rx = big ? 6.2 : 5.6; const ry = big ? 7.2 : 6.6;
+    if (blink) { line(`M${x - rx + 0.6} ${y + 0.6} Q${x} ${y + 2.6} ${x + rx - 0.6} ${y + 0.6}`, 2.2); return; }
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke();
+    const pr = big ? 2.4 : 3.1;
+    const px = x + look[0] * (rx - pr - 0.9); const py = y + look[1] * (ry - pr - 1);
+    g.fillStyle = INK; g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(px - pr * 0.35, py - pr * 0.4, pr * 0.32, 0, Math.PI * 2); g.fill();
   };
-  if (kind === 'happy') { line('M45 47 Q49 42 53 47'); line('M67 47 Q71 42 75 47'); }
-  else if (kind === 'surprised') { dot(49, 46, 4.6); dot(71, 46, 4.6); line('M44 37 Q49 34 54 37 M66 37 Q71 34 76 37', 2.2); }
-  else if (kind === 'wink') { dot(49, 46, 3.8); line('M67 46.5 Q71 43.5 75 46.5'); }
-  else { dot(49, 46, 3.8); dot(71, 46, 3.8); }
+  if (kind === 'surprised') { eye(49, 45, true); eye(71, 45, true); line('M43 34.5 Q49 31 55 34.5 M65 34.5 Q71 31 77 34.5', 2.2); }
+  else if (kind === 'wink') { eye(49, 45); line('M65.5 46 Q71 41 76.5 46', 2.6); }
+  else { eye(49, 45); eye(71, 45); }
   g.globalAlpha = 0.6; g.fillStyle = '#ff8fa3';
   [40, 80].forEach((x) => { g.beginPath(); g.arc(x, 57, 3.6, 0, Math.PI * 2); g.fill(); });
   g.globalAlpha = 1;
@@ -178,7 +188,7 @@ function drawFace(g, kind, blink) {
 /**
  * Сторінка маскота — полотно, яке можна перемальовувати: папір, тінь біля корінця й половина обличчя.
  * gutter: де корінець; mirror: зворотний бік сторінки (текстура дзеркалиться, тож малюємо як бачить глядач).
- * tex.paint(kind, blink): kind — вираз або null (чиста сторінка).
+ * tex.paint(kind, blink, look): kind — вираз або null (чиста сторінка), look — куди дивляться очі.
  */
 function facePage(gutter, mirror = false) {
   const c = document.createElement('canvas');
@@ -187,7 +197,7 @@ function facePage(gutter, mirror = false) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  tex.paint = (kind, blink = false) => {
+  tex.paint = (kind, blink = false, look) => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (mirror) { g.translate(FW, 0); g.scale(-1, 1); }
     g.fillStyle = PAPER; g.fillRect(0, 0, FW, FH);
@@ -200,7 +210,7 @@ function facePage(gutter, mirror = false) {
       g.translate(gutter === 'right' ? 0 : -FW, 0);
       g.scale(FK, FK);
       g.translate(-9, -16);
-      drawFace(g, kind, blink);
+      drawFace(g, kind, blink, look);
     }
     tex.needsUpdate = true;
   };
@@ -545,11 +555,18 @@ export function mountMascot(el, { still = false } = {}) {
   const [p0, p1, p2] = sheets.pages;
   let face = 0;
   const next = () => (face + 1) % FACES.length;
+  let look = [0, 0]; // куди дивляться очі зараз
+  let blinking = false;
+  /** Видимий розворот: ліва сторінка й лице верхньої. Лише його перемальовуємо, коли рухаються очі. */
+  const paintFace = () => {
+    sheets.left.paint(FACES[face], blinking, look);
+    p0.front.paint(FACES[face], blinking, look);
+  };
   const paintIdle = (blink = false) => {
-    sheets.left.paint(FACES[face], blink);
-    p0.front.paint(FACES[face], blink);
-    p0.back.paint(FACES[next()]);
-    sheets.right.paint(FACES[next()]);
+    blinking = blink;
+    paintFace();
+    p0.back.paint(FACES[next()], false, look);
+    sheets.right.paint(FACES[next()], false, look);
   };
   const toIdle = () => {
     p1.group.visible = false; p2.group.visible = false;
@@ -601,9 +618,9 @@ export function mountMascot(el, { still = false } = {}) {
   resize();
 
   const blink = () => {
-    // Лише в спокої, коли видно (інакше марно перемальовувати), і не для «щасливого» — там очі вже дужками
+    // Лише в спокої й коли видно (інакше марно перемальовувати)
     const r = el.getBoundingClientRect();
-    if (mode !== 'idle' || document.hidden || r.bottom < 0 || r.top > innerHeight || FACES[face] === 'happy') return;
+    if (mode !== 'idle' || document.hidden || r.bottom < 0 || r.top > innerHeight) return;
     paintIdle(true); draw();
     setTimeout(() => { if (mode === 'idle') { paintIdle(); draw(); } }, BLINK_MS);
   };
@@ -646,13 +663,44 @@ export function mountMascot(el, { still = false } = {}) {
       mode = 'idle';
       paintIdle();
       drawIdle(0);
+      if (!lookRaf) lookRaf = requestAnimationFrame(lookTick);
     };
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(tick);
   };
 
+  /* Очі стежать за курсором (чи пальцем): ціль — напрямок від обличчя до вказівника; що ближче, то менше відхилення.
+   * Зіниці підтягуються до цілі плавно; поки книжка не в спокої (поява, перегортання) — лише запамʼятовуємо ціль. */
+  let target = [0, 0];
+  let lookRaf = 0;
+  const lookTick = () => {
+    lookRaf = 0;
+    if (mode !== 'idle') return;
+    const dx = target[0] - look[0]; const dy = target[1] - look[1];
+    const done = Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01;
+    look = done ? target : [look[0] + dx * 0.22, look[1] + dy * 0.22];
+    paintFace(); draw();
+    if (!done) lookRaf = requestAnimationFrame(lookTick);
+  };
+  const onPointer = (e) => {
+    const art = el.parentElement || el;
+    const r = art.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + 0.42 * r.height);
+    const dist = Math.hypot(dx, dy) || 1;
+    const reach = Math.min(1, dist / Math.max(r.height * 0.9, 120));
+    target = [(dx / dist) * reach, (dy / dist) * reach];
+    if (!lookRaf) lookRaf = requestAnimationFrame(lookTick);
+  };
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  window.addEventListener('pointerdown', onPointer, { passive: true });
+
   const destroy = () => {
     cancelAnimationFrame(raf);
+    cancelAnimationFrame(lookRaf);
+    window.removeEventListener('pointermove', onPointer);
+    window.removeEventListener('pointerdown', onPointer);
     clearInterval(blinkTimer);
     mode = 'gone';
     ro.disconnect();

@@ -442,6 +442,8 @@ CREATE TABLE IF NOT EXISTS reviews (
   author_role VARCHAR(60) NULL,
   text VARCHAR(1200) NOT NULL,
   course_id INT NULL,
+  -- Курс сайту (id напрямку з client/src/site/directions.js). course_id — старі відгуки, привʼязані до курсу кабінету
+  direction VARCHAR(40) NULL,
   is_published TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL

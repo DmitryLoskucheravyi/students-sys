@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useData } from '../api.js';
 import { useAuth } from '../session.jsx';
 import { Button, DatePicker, Empty, ErrorNote, Input, LateTag, Loader, Modal, PageTools, Segmented, Select, Status, Textarea, TimePicker, useAction } from '../ui.jsx';
@@ -21,30 +21,38 @@ const GROUPS = [
   ['accepted', 'Прийнято'],
 ];
 
+/** Домашні завдання (вкладка «ДЗ»). Тести — окрема вкладка /quizzes. Стара адреса ?tab=quizzes веде туди. */
 export default function Homework() {
   const { user } = useAuth();
   const isStudent = user.role === 'student';
-  const isManager = user.role === 'manager';
-  const [params, setParams] = useSearchParams();
-  const tab = !isStudent && params.get('tab') === 'quizzes' ? 'quizzes' : 'homework';
-  const navigate = useNavigate();
-
+  const [params] = useSearchParams();
+  if (params.get('tab') === 'quizzes') return <Navigate to="/quizzes" replace />;
   return (
     <>
-      <PageTools title="Завдання" filtered={tab !== 'homework'} filters={!isStudent && (
-        <Segmented value={tab} onChange={(v) => setParams(v === 'quizzes' ? { tab: 'quizzes' } : {}, { replace: true })}
-          options={[{ value: 'homework', label: 'Домашні' }, { value: 'quizzes', label: 'Тести' }]} />
-      )}>
-        {!isStudent && tab === 'homework' && <HomeworkAdd />}
-        {tab === 'quizzes' && (
+      <PageTools title="Домашні завдання">
+        {!isStudent && <HomeworkAdd />}
+      </PageTools>
+      <HomeworkList isStudent={isStudent} />
+    </>
+  );
+}
+
+/** Тести (вкладка «Тести»): учню — його призначені тести, вчителю й менеджеру — усі тести з кнопками створення. */
+export function Tests() {
+  const { user } = useAuth();
+  const isStudent = user.role === 'student';
+  const navigate = useNavigate();
+  return (
+    <>
+      <PageTools title="Тести">
+        {!isStudent && (
           <>
             <Button variant="ghost" icon={<IconSpark size={18} />} onClick={() => navigate('/quizzes/new?import=1')}>Тест із ШІ</Button>
             <Button icon={<IconPlus size={18} />} onClick={() => navigate('/quizzes/new')}>Новий тест</Button>
           </>
         )}
       </PageTools>
-      {isStudent && <MyQuizzes />}
-      {tab === 'quizzes' ? <QuizList isManager={isManager} /> : <HomeworkList isStudent={isStudent} />}
+      {isStudent ? <MyQuizzes standalone /> : <QuizList isManager={user.role === 'manager'} />}
     </>
   );
 }

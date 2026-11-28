@@ -2,13 +2,13 @@
  * Кабінет школи (CRM) під /cabinet: розклад, курси, абонементи, завдання.
  * Окремий шматок коду: відвідувач сайту його не завантажує.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { RouteBoundary } from './ErrorBoundary.jsx';
-import { UIProvider } from './ui.jsx';
+import { Loader, UIProvider } from './ui.jsx';
 import { AuthCtx, ThemeButton, useAuth } from './session.jsx';
-import { IconCalendar, IconChart, IconGlobe, IconHomework, IconLesson, IconLogout, IconNote, IconPeople, IconRoadmap, IconTicket } from './icons.jsx';
+import { IconAward, IconCalendar, IconChart, IconGlobe, IconHomework, IconLesson, IconLogout, IconNote, IconPeople, IconQuiz, IconRoadmap, IconTicket } from './icons.jsx';
 import { Avatar } from './avatars.jsx';
 import Login from './pages/Login.jsx';
 import Schedule from './pages/Schedule.jsx';
@@ -18,12 +18,14 @@ import CourseDetail from './pages/CourseDetail.jsx';
 import Subscriptions from './pages/Subscriptions.jsx';
 import MySubscription from './pages/MySubscription.jsx';
 import People from './pages/People.jsx';
-import Homework from './pages/Homework.jsx';
+import Homework, { Tests } from './pages/Homework.jsx';
 import HomeworkDetail from './pages/HomeworkDetail.jsx';
 import Profile from './pages/Profile.jsx';
 import Stats from './pages/Stats.jsx';
 import SiteAdmin from './pages/SiteAdmin.jsx';
 import Notes from './pages/Notes.jsx';
+// Генератор сертифікатів тягне бібліотеки PDF: вантажимо лише коли відкрили сторінку
+const Certificates = lazy(() => import('./pages/Certificates.jsx'));
 import { PublicQuiz, QuizDetail, QuizEditor, QuizTake } from './pages/Quizzes.jsx';
 
 const NAV = {
@@ -33,26 +35,33 @@ const NAV = {
     ['/courses', 'Курси', IconRoadmap],
     ['/subscriptions', 'Абонементи', IconTicket],
     ['/people', 'Люди', IconPeople],
-    ['/homework', 'Завдання', IconHomework],
+    ['/homework', 'ДЗ', IconHomework],
+    ['/quizzes', 'Тести', IconQuiz],
     ['/stats', 'Статистика', IconChart],
     ['/notes', 'Замітки', IconNote],
+    ['/certificates', 'Сертифікати', IconAward],
     ['/site', 'Сайт', IconGlobe],
   ],
   teacher: [
     ['/', 'Розклад', IconCalendar],
     ['/lessons', 'Уроки', IconLesson],
     ['/courses', 'Курси', IconRoadmap],
-    ['/homework', 'Завдання', IconHomework],
+    ['/homework', 'ДЗ', IconHomework],
+    ['/quizzes', 'Тести', IconQuiz],
   ],
   student: [
     ['/', 'Розклад', IconCalendar],
-    ['/homework', 'Завдання', IconHomework],
+    ['/homework', 'ДЗ', IconHomework],
+    ['/quizzes', 'Тести', IconQuiz],
     ['/courses', 'Курси', IconRoadmap],
     ['/subscription', 'Абонемент', IconTicket],
   ],
 };
-/* На телефоні ці розділи менеджера — іконками у верхній панелі: нижня вміщує лише шість вкладок. */
-const TOP_ON_MOBILE = new Set(['/stats', '/site', '/notes']);
+/* На телефоні ці розділи менеджера — іконками у верхній панелі: нижня вміщує лише шість вкладок.
+ * У вчителя й учня вкладок менше, тож «Тести» в них лишаються внизу. */
+const TOP_ON_MOBILE = new Set(['/quizzes', '/stats', '/site', '/notes']);
+/* Лише на компʼютері: на телефоні сертифікати відкриваються кнопкою на сторінці «Люди». */
+const DESKTOP_ONLY = new Set([...TOP_ON_MOBILE, '/certificates']);
 const ROLE_NAME = { manager: 'Менеджер', teacher: 'Вчитель', student: 'Учень' };
 
 /* Ширина бокової панелі: тягнеться за край, подвійний клік згортає до іконок. Запам'ятовується в браузері. */
@@ -137,15 +146,16 @@ function RailResizer({ rail }) {
 }
 
 /**
- * Лічильник сповіщень. Учень: непройдені тести та нові оцінки чи відгуки до домашніх. Менеджер: тести вчителів на модерації.
+ * Лічильники сповіщень по вкладках: tests — учню непройдені тести, менеджеру тести вчителів на модерації;
+ * homework — учню нові оцінки чи відгуки до домашніх.
  * Оновлюється під час переходів, щохвилини та після дій (подія bs:notify).
  */
 function useNotifications(user) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState({ tests: 0, homework: 0 });
   const location = useLocation();
   const refresh = useCallback(() => {
     if (user.role === 'teacher') return;
-    api('/notifications').then((r) => setCount(r.count)).catch(() => {});
+    api('/notifications').then((r) => setCount({ tests: (r.quizzes ?? 0) + (r.moderation ?? 0), homework: r.reviews ?? 0 })).catch(() => {});
   }, [user.role]);
   useEffect(() => { refresh(); }, [refresh, location.pathname]);
   useEffect(() => {
@@ -186,7 +196,7 @@ function Shell() {
   const rail = useRail();
   const unread = useNotifications(user);
   const leads = useNewLeads(user);
-  const badge = (to) => (to === '/homework' ? unread : to === '/site' ? leads : 0);
+  const badge = (to) => (to === '/homework' ? unread.homework : to === '/quizzes' ? unread.tests : to === '/site' ? leads : 0);
   return (
     <div className={`shell ${rail.collapsed ? 'is-collapsed' : ''}`} style={{ '--rail-w': `${rail.collapsed ? RAIL_COLLAPSED : rail.width}px` }}>
       <aside className="rail">
@@ -200,11 +210,14 @@ function Shell() {
             <span className="wordmark-short" aria-hidden="true">BS</span>
           </NavLink>
           <div className="rail-top-tools only-mobile">
-            {/* На телефоні сайт, статистика й замітки у верхній панелі (TOP_ON_MOBILE) */}
+            {/* На телефоні тести, сайт, статистика й замітки у верхній панелі (TOP_ON_MOBILE) */}
             {user.role === 'manager' && (
               <>
                 <NavLink to="/site" className="theme-btn top-link" aria-label={leads ? `Сайт, нових заявок: ${leads}` : 'Сайт'} title="Сайт">
                   <IconGlobe />{leads > 0 && <b className="nav-badge" aria-hidden="true">{leads > 9 ? '9+' : leads}</b>}
+                </NavLink>
+                <NavLink to="/quizzes" className="theme-btn top-link" aria-label={unread.tests ? `Тести, на модерації: ${unread.tests}` : 'Тести'} title="Тести">
+                  <IconQuiz />{unread.tests > 0 && <b className="nav-badge" aria-hidden="true">{unread.tests > 9 ? '9+' : unread.tests}</b>}
                 </NavLink>
                 <NavLink to="/stats" className="theme-btn top-link" aria-label="Статистика" title="Статистика"><IconChart /></NavLink>
                 <NavLink to="/notes" className="theme-btn top-link" aria-label="Замітки" title="Замітки"><IconNote /></NavLink>
@@ -217,7 +230,7 @@ function Shell() {
         </div>
         <nav className="rail-nav" aria-label="Основна навігація">
           {items.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === '/'} className={TOP_ON_MOBILE.has(to) ? 'only-desktop' : undefined} title={rail.collapsed ? label : undefined}>
+            <NavLink key={to} to={to} end={to === '/'} className={user.role === 'manager' && DESKTOP_ONLY.has(to) ? 'only-desktop' : undefined} title={rail.collapsed ? label : undefined}>
               <span className="nav-ico">
                 <Icon />
                 {badge(to) > 0 && <b className="nav-badge" aria-hidden="true">{badge(to) > 9 ? '9+' : badge(to)}</b>}
@@ -247,6 +260,7 @@ function Shell() {
             <Route path="/" element={<Schedule />} />
             <Route path="/homework" element={<Homework />} />
             <Route path="/homework/:id" element={<HomeworkDetail />} />
+            <Route path="/quizzes" element={<Tests />} />
             {(user.role === 'student' || user.role === 'manager') && <Route path="/tests/:id" element={<QuizTake />} />}
             {user.role !== 'student' && <Route path="/quizzes/new" element={<QuizEditor />} />}
             {user.role !== 'student' && <Route path="/quizzes/:id" element={<QuizDetail />} />}
@@ -260,6 +274,7 @@ function Shell() {
             {user.role === 'manager' && <Route path="/stats" element={<Stats />} />}
             {user.role === 'manager' && <Route path="/site" element={<SiteAdmin />} />}
             {user.role === 'manager' && <Route path="/notes" element={<Notes />} />}
+            {user.role === 'manager' && <Route path="/certificates" element={<Suspense fallback={<Loader />}><Certificates /></Suspense>} />}
             {user.role === 'student' && <Route path="/subscription" element={<MySubscription />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

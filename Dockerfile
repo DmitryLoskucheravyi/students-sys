@@ -20,6 +20,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY --from=build /app/dist ./dist
 # Схему бази сервер читає під час старту.
 COPY server/schema.sql ./server/schema.sql
+# Шаблони й шрифти сертифікатів: їх віддає менеджеру /api/certificates/files.
+COPY server/assets ./server/assets
 # Тимчасова папка завантажень: звідси файли їдуть у сховище.
 RUN mkdir -p uploads && chown node:node uploads
 USER node

@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { ThemeButton, useAuth } from '../session.jsx';
-import { Button, PageHead, PasswordInput, useAction } from '../ui.jsx';
+import { Button, Collapse, PageHead, PasswordInput, useAction } from '../ui.jsx';
 import { formatPhone } from '../phone.js';
-import { IconLogout } from '../icons.jsx';
+import { IconDown, IconLogout } from '../icons.jsx';
 import { Avatar, AvatarPicker } from '../avatars.jsx';
 
 export default function Profile() {
   const { user, setUser, logout } = useAuth();
   const [runAvatar, savingAvatar] = useAction();
+  // Набір аватарок великий: показуємо його лише після натискання кнопки
+  const [picking, setPicking] = useState(false);
   const pickAvatar = async (avatar) => {
     const r = await runAvatar(() => api('/auth/avatar', { method: 'PATCH', body: { avatar } }), 'Аватарку змінено');
-    if (r) setUser((u) => ({ ...u, avatar: r.avatar }));
+    if (r) { setUser((u) => ({ ...u, avatar: r.avatar })); setPicking(false); }
   };
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -37,7 +39,13 @@ export default function Profile() {
       </div>
       <section className="profile-form profile-avatar" aria-busy={savingAvatar}>
         <h2>Аватарка</h2>
-        <AvatarPicker value={user.avatar} onChange={pickAvatar} name={user.name} />
+        <Button variant="ghost" className="avatar-toggle" aria-expanded={picking} aria-controls="avatar-set" onClick={() => setPicking((v) => !v)}
+          icon={<IconDown size={18} className="chev" />}>
+          {picking ? 'Сховати аватарки' : 'Змінити аватарку'}
+        </Button>
+        <Collapse open={picking}>
+          <div id="avatar-set"><AvatarPicker value={user.avatar} onChange={pickAvatar} name={user.name} /></div>
+        </Collapse>
       </section>
       <form className="form profile-form" onSubmit={submit}>
         <h2>Зміна пароля</h2>
