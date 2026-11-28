@@ -2,7 +2,7 @@
  * Курсор «Інверсія»: коло, що інвертує кольори під собою (backdrop-filter: invert(1); якщо не підтримується —
  * біле коло з mix-blend-mode: difference). Інвертує фон і все, з чим можна взаємодіяти.
  * Над звичайним текстом і декоративними іконками чи картинками не інвертує: тоді це прозоре кільце.
- * Розміри: звичайний 40 px, над кнопкою чи посиланням 90 px; натиснуто ×0.8; завантаження — пульсує.
+ * Розміри: звичайний ≈33 px, над кнопкою, посиланням, полем чи вкладкою 75 px; натиснуто ×0.8; завантаження — пульсує.
  * Завантаження вмикає useCursor().setLoading(true/false) і саме — на мить під час переходу між сторінками.
  * Лише на пристроях з мишею; на дотикових курсор не рендериться. Стилі — у site.css (.inv-cursor).
  */
@@ -10,11 +10,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 
-const BIG = 90;            // px: коло над кнопкою; звичайне — 40 px через scale
-const SMALL_SCALE = 40 / BIG;
+const BIG = 75;            // px: коло над інтерактивним; звичайне — ≈33 px через scale
+const SMALL_SCALE = (40 / 1.2) / BIG;
 const LERP = 0.25;         // згладжування руху
-/** Над чим коло більшає (90 px) */
-const HOVER = 'a, button, [role="button"]';
+/** Над чим коло більшає (75 px): кнопки, посилання, поля, вкладки, перемикачі */
+const HOVER = 'a[href], button, [role="button"], [role="tab"], [role="radio"], input:not([type="hidden"]), textarea, select, label, summary, [contenteditable="true"]';
 /** З чим можна взаємодіяти: тут інверсія лишається, навіть над текстом кнопки чи поля */
 const INTERACTIVE = 'a[href], button, [role="button"], [role="tab"], input, textarea, select, label, summary, [contenteditable="true"]';
 /** Декоративне на фоні: іконки, картинки, 3D-сцени — над ними не інвертуємо */
@@ -41,6 +41,21 @@ function overText(x, y) {
     for (const rect of range.getClientRects()) {
       if (x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top && y <= rect.bottom) return true;
     }
+  }
+  return false;
+}
+/**
+ * Підпис-плашка (бейдж, мітка, чип): маленький неінтерактивний елемент з власним тлом і текстом.
+ * Над ним коло не інвертує цілком — і над літерами, і над відступами плашки, щоб стан не блимав.
+ */
+function isBadge(t) {
+  for (let el = t, i = 0; el && el !== document.body && i < 3; el = el.parentElement, i += 1) {
+    const r = el.getBoundingClientRect();
+    if (r.height > 64 || r.width > 360) return false;
+    const cs = getComputedStyle(el);
+    const bg = cs.backgroundColor;
+    const filled = bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg);
+    if (filled && el.textContent.trim()) return true;
   }
   return false;
 }
@@ -112,29 +127,58 @@ export function InvertCursor() {
       if (outer.current) outer.current.style.transform = `translate3d(${cur.x - BIG / 2}px, ${cur.y - BIG / 2}px, 0)`;
       raf = Math.abs(pos.x - cur.x) + Math.abs(pos.y - cur.y) > 0.1 ? requestAnimationFrame(loop) : 0;
     };
-    const onMove = (e) => {
-      pos.x = e.clientX; pos.y = e.clientY;
-      if (!seen) { cur.x = pos.x; cur.y = pos.y; seen = true; outer.current?.classList.add('is-shown'); }
-      const t = e.target instanceof Element ? e.target : null;
-      const h = Boolean(t?.closest(HOVER));
+    /** Стан під точкою: збільшене чи ні, інвертує чи ні. Той самий розрахунок і після руху, і після гортання чи кліку. */
+    const evaluate = (t, x, y) => {
+      // Вимкнене (disabled) — не кнопка: не збільшуємо і поводимось як зі звичайним вмістом
+      const ctl = t?.closest(INTERACTIVE);
+      const live = ctl && !ctl.matches(':disabled, [aria-disabled="true"]') ? ctl : null;
+      const h = Boolean(live && live.matches(HOVER));
       if (h !== hover) { hover = h; applyScale(); }
-      // Інверсія: фон і інтерактивне — так; звичайний текст і декоративні іконки — ні
-      const interactive = Boolean(t?.closest(INTERACTIVE));
-      const plain = !interactive && (Boolean(t?.closest(DECOR)) || overText(e.clientX, e.clientY));
+      // Інверсія: фон і інтерактивне — так; звичайний текст, підписи-плашки і декоративні іконки — ні
+      const plain = !live && (Boolean(t?.closest(DECOR)) || isBadge(t) || overText(x, y));
       dot.current?.classList.toggle('is-plain', plain);
+    };
+    const show = (on) => { outer.current?.classList.toggle('is-shown', on); if (!on) seen = false; };
+    const onMove = (e) => {
+      if (e.pointerType === 'touch') return; // дотик на гібридному ноутбуці — системна поведінка
+      pos.x = e.clientX; pos.y = e.clientY;
+      if (!seen) { cur.x = pos.x; cur.y = pos.y; seen = true; show(true); }
+      evaluate(e.target instanceof Element ? e.target : null, e.clientX, e.clientY);
       if (!raf) raf = requestAnimationFrame(loop);
     };
-    const onDown = () => { down = true; applyScale(); };
-    const onUp = () => { down = false; applyScale(); };
-    // Мишка вийшла за вікно — ховаємо; повернулась — показуємо (onMove)
-    const onOut = (e) => { if (!e.relatedTarget) { seen = false; outer.current?.classList.remove('is-shown'); } };
+    // Під нерухомою мишею змінився вміст (гортання, відкрилось вікно, перемкнулась вкладка) — перерахувати стан
+    let recheckRaf = 0;
+    const recheck = () => {
+      if (!seen || recheckRaf) return;
+      recheckRaf = requestAnimationFrame(() => {
+        recheckRaf = 0;
+        const t = document.elementFromPoint(pos.x, pos.y);
+        if (t?.tagName === 'IFRAME') { show(false); return; }
+        evaluate(t, pos.x, pos.y);
+      });
+    };
+    const onDown = (e) => { if (e.pointerType === 'touch') return; down = true; applyScale(); };
+    const onUp = () => { if (down) { down = false; applyScale(); } setTimeout(recheck, 60); };
+    const reset = () => { if (down) { down = false; applyScale(); } };
+    // Мишка вийшла за вікно або в iframe (там курсор системний) — ховаємо; повернулась — показуємо (onMove)
+    const onOut = (e) => { if (!e.relatedTarget || e.relatedTarget.tagName === 'IFRAME') show(false); };
+    const mo = new MutationObserver((list) => { if (list.some((m) => !outer.current?.contains(m.target))) recheck(); });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'disabled', 'hidden'] });
 
     applyScale();
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointerout', onOut);
+    document.addEventListener('pointercancel', reset);
+    window.addEventListener('blur', reset);
+    window.addEventListener('scroll', recheck, { passive: true, capture: true });
     return () => {
+      mo.disconnect();
+      cancelAnimationFrame(recheckRaf);
+      document.removeEventListener('pointercancel', reset);
+      window.removeEventListener('blur', reset);
+      window.removeEventListener('scroll', recheck, { capture: true });
       root.classList.remove('has-custom-cursor');
       cancelAnimationFrame(raf);
       document.removeEventListener('pointermove', onMove);

@@ -2,6 +2,7 @@
  * Сторінки сайту. Частини — у parts.jsx (картки, слайдер, заклик), перший екран — hero.jsx,
  * секції «як навчаємо» — features.jsx, чисті розрахунки — logic.js.
  */
+import { Decor, DECOR } from './decor.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
@@ -299,6 +300,7 @@ function Program({ course, index, total, last }) {
   }, []);
   return (
     <section className={`s-wrap s-sec s-program-wrap ${themeClass(course.theme)}`}>
+      <Decor icons={DECOR.program} />
       <div className="s-program-side">
         {several && <p className="s-program-part">Курс {index + 1} з {total}</p>}
         <h2>{several ? course.title : 'Програма'}</h2>
@@ -377,7 +379,7 @@ function CourseView({ course }) {
             {meta && <ul className="s-course-hero-meta">{meta.split(', ').map((m) => <li key={m}>{m}</li>)}</ul>}
           </div>
         </div>
-        <span className="s-course-hero-mark" aria-hidden="true">{(() => { const Icon = HERO_ICON[course.id]; return Icon ? <Icon size={340} strokeWidth={1.6} /> : <CourseIcon course={course} size={320} />; })()}</span>
+        <span className="s-course-hero-mark" aria-hidden="true">{(() => { const Icon = HERO_ICON[course.id]; return Icon ? <Icon size={340} absoluteStrokeWidth strokeWidth={3} /> : <CourseIcon course={course} size={320} />; })()}</span>
       </section>
 
       {/* Кольори курсу (як на його картці) для блоків сторінки: courseBlocks.jsx, стилі .cx у site.css */}
@@ -470,7 +472,7 @@ export function NotFound({ title = 'Сторінку не знайдено' }) {
     <div className="s-notfound-page">
     {/* Великі бліді іконки на тлі: лише прикраса */}
     <div className="s-notfound-decor" aria-hidden="true">
-      {NOT_FOUND_DECOR.map((Icon, i) => <Icon key={i} className={`n${i + 1}`} strokeWidth={1.4} />)}
+      {NOT_FOUND_DECOR.map((Icon, i) => <Icon key={i} className={`n${i + 1}`} absoluteStrokeWidth strokeWidth={2.5} />)}
     </div>
     <section className="s-wrap s-notfound">
       <p className="s-404" aria-hidden="true">404</p>

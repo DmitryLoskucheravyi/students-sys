@@ -91,14 +91,14 @@ with sync_playwright() as pw:
     scale = lambda: g.locator(".inv-cursor-scale").get_attribute("style") or ""
     g.mouse.move(400, 500); g.wait_for_timeout(300)
     bf = lambda: g.locator(".inv-cursor-dot").evaluate("e => getComputedStyle(e).backdropFilter")
-    # Фон (порожнє місце секції): коло 40 px з інверсією
+    # Фон (порожнє місце секції): коло ≈33 px з інверсією
     g.locator(".s-trial").scroll_into_view_if_needed(); g.wait_for_timeout(200)
     box = g.locator(".s-trial-facts").bounding_box()
     # Проміжок між картками фактів — чистий фон секції
     gx, gy = box["x"] + box["width"] / 2, box["y"] + 4
     g.mouse.move(gx, gy); g.wait_for_timeout(300)
     under = g.evaluate(f"document.elementFromPoint({gx}, {gy})?.className")
-    check("курсор: над фоном — коло 40 px з інверсією", "0.444" in scale() and bf() == "invert(1)" and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {bf()} {under}")
+    check("курсор: над фоном — коло ≈33 px з інверсією", "0.444" in scale() and bf() == "invert(1)" and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {bf()} {under}")
     # Звичайний текст: без інверсії
     t = g.locator(".s-trial-lead").bounding_box()
     g.mouse.move(t["x"] + 30, t["y"] + 10); g.wait_for_timeout(300)
@@ -108,8 +108,15 @@ with sync_playwright() as pw:
     g.mouse.move(ic["x"] + ic["width"] / 2, ic["y"] + ic["height"] / 2); g.wait_for_timeout(300)
     check("курсор: над декоративною іконкою — без інверсії", bf() == "none", bf())
     g.locator(".s-head-cta").hover(); g.wait_for_timeout(300)
-    check("курсор: над кнопкою — 90 px з інверсією", "scale(1)" in scale() and bf() == "invert(1)", f"{scale()} {bf()}")
+    check("курсор: над кнопкою — 75 px з інверсією", "scale(1)" in scale() and bf() == "invert(1)" and g.locator(".inv-cursor").bounding_box()["width"] == 75, f"{scale()} {bf()}")
     g.mouse.down(); check("курсор: натиснуто — ×0.8", "scale(0.8)" in scale(), scale()); g.mouse.up()
+    g.wait_for_timeout(400)
+    # У формі запису: над полем і над вкладкою способу звʼязку коло теж збільшене
+    if g.locator(".modal-body input").count():
+        g.locator(".modal-body input").first.hover(); g.wait_for_timeout(300)
+        check("курсор: над полем вводу — 75 px", "scale(1)" in scale(), scale())
+        g.locator(".modal-body .segmented label").nth(1).hover(); g.wait_for_timeout(300)
+        check("курсор: над вкладкою-перемикачем — 75 px", "scale(1)" in scale(), scale())
     g.keyboard.press("Escape"); g.wait_for_timeout(300)
     check("курсор-інверсія: поверх усього", g.locator(".inv-cursor").evaluate("e => getComputedStyle(e).zIndex") == "2147483647")
     saw = g.evaluate("""() => new Promise((done) => {
@@ -158,24 +165,38 @@ with sync_playwright() as pw:
     check("шапка курсу в кольорі курсу, без іконки спереду", hero.evaluate("e => getComputedStyle(e).backgroundColor") != "rgb(47, 33, 114)" and hero.locator(".course-ico").count() == 0)
     check("тривалість у шапці окремими плашками", hero.locator(".s-course-hero-meta li").count() == 3)
     check("слова: різні кольори карток", len(set(g.locator(".cx-words li").evaluate_all("els => els.map(e => getComputedStyle(e).backgroundColor)"))) >= 4)
-    calc = g.locator(".cx-calc")
+    calc = g.locator(".cx-calc2")
     ctext = lambda: calc.inner_text().replace(" ", " ")
     check("калькулятор: 2 на тиждень → 8 занять, 3 200 ₴", "3 200 ₴" in ctext() and "«Базовий»" in ctext(), ctext()[:120])
-    calc.locator("label", has_text="1").click()
+    calc.locator(".cx-calc2-pick label").nth(0).click()
     check("калькулятор: 1 на тиждень → 4 заняття по 450 ₴", "1 800 ₴" in ctext(), ctext()[:120])
-    calc.locator("label", has_text="3").click()
+    check("калькулятор: тиждень показує 1 день занять", calc.locator(".cx-week li.is-on").count() == 1)
+    calc.locator(".cx-calc2-pick label").nth(2).click()
     check("калькулятор: 3 на тиждень → більший абонемент", "«Річний ритм»" in ctext(), ctext()[:160])
+    check("калькулятор: тиждень показує 3 дні занять", calc.locator(".cx-week li.is-on").count() == 3)
+    calc.scroll_into_view_if_needed()
+    week = lambda: ",".join(str(i) for i, li in enumerate(calc.locator(".cx-week li").all()) if "is-on" in (li.get_attribute("class") or ""))
+    w0 = week(); g.wait_for_timeout(4500); w1 = week()
+    check("калькулятор: дні занять міняються самі (раз на 2 с), їх так само 3", w0 != w1 and len(w1.split(",")) == 3, f"{w0} → {w1}")
 
     # Блоки з контентом курсу
-    for sel, name in [(".cx-flow li", "5 кроків заняття"), (".cx-fl figure", "перше й останнє"), (".cx-words li", "слова"), (".cx-worries article", "страхи")]:
+    for sel, name in [(".cx-flow2 .cx-flow2-step", "5 кроків заняття"), (".cx-fl2 figure", "перше й останнє"), (".cx-words li", "слова"), (".cx-worries article", "страхи")]:
         check(f"блок: {name}", g.locator(sel).count() >= 2)
     check("приклад «сьогодні робимо»", "Вгадай число" in g.locator(".cx-today").inner_text())
-    trio = g.locator(".cx-trio")
+    # Компʼютер: секції щонайменше ~80% екрана, кроки заняття зигзагом зі стрілками між ними
+    vh = g.evaluate("innerHeight")
+    tall = g.locator(".cx-tall").evaluate_all("els => els.map(e => e.getBoundingClientRect().height)")
+    check("секції курсу щонайменше 80% висоти екрана", all(h >= vh * 0.79 for h in tall), f"{vh} {[round(h) for h in tall]}")
+    g.locator(".cx-flow2").scroll_into_view_if_needed(); g.wait_for_timeout(1500)
+    check("кроки заняття: 4 стрілки між 5 кроками", g.locator(".cx-flow2-arrows > path").count() == 4, str(g.locator(".cx-flow2-arrows > path").count()))
+    xs = g.locator(".cx-flow2-step").evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().left))")
+    check("кроки заняття зигзагом (по черзі праворуч і ліворуч)", xs[0] > xs[1] and xs[2] > xs[1] and xs[2] > xs[3], str(xs))
+    trio = g.locator(".cx-trio2")
     trio.locator(".cx-options button").nth(0).click()
     check("тест: неправильна відповідь підсвічена, правильна показана", trio.locator(".is-wrong").count() == 1 and trio.locator(".is-right").count() == 1)
 
     # Опитувальник: малюк без досвіду, ігри → Scratch
-    quiz = g.locator(".cx-quiz")
+    quiz = g.locator(".cx-quiz2")
     quiz.locator("label", has_text="6–8").click(); quiz.locator("label", has_text="Ні, ніколи").click(); quiz.locator("label", has_text="Ігри").click()
     expect(quiz.locator(".cx-verdict")).to_contain_text("Scratch"); check("опитувальник радить Scratch для 6–8", True)
     quiz.locator("label", has_text="12–14").click(); quiz.locator("label", has_text="Так, писав код").click()
@@ -191,7 +212,7 @@ with sync_playwright() as pw:
     check("клік поза панеллю закриває підтеми", g.locator(".s-topics-box[open]").count() == 0)
 
     # Шлях: попередній, цей, наступний
-    path_txt = g.locator(".cx-path").inner_text()
+    path_txt = g.locator(".cx-path2").inner_text()
     check("шлях: ШІ → Python → Frontend", "ШІ з нуля" in path_txt and "Python з нуля" in path_txt and "Frontend з нуля" in path_txt, path_txt[:120])
 
     # Демо інших курсів
@@ -215,7 +236,7 @@ with sync_playwright() as pw:
 
     g.goto(BASE + "/courses/kompiuterna-hramotnist"); g.wait_for_load_state("networkidle")
     g.get_by_label("Друкуйте текст тут").fill("кіт сидить")
-    check("друк: правильні знаки рахуються", "10" in g.locator(".cx-typing-bar").inner_text() and g.locator(".cx-typing-text .is-ok").count() == 10)
+    check("друк: правильні знаки рахуються", "10" in g.locator(".cx-typing-stats").inner_text() and g.locator(".cx-typing-text .is-ok").count() == 10)
 
     g.goto(BASE + "/courses/backend"); g.wait_for_load_state("networkidle")
     g.get_by_role("button", name="Надіслати запит").click()
