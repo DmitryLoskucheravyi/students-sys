@@ -287,6 +287,16 @@ export function ReviewsPage() {
 /** Програма одного курсу: нумерований шлях зигзагом, підтеми згорнуті. */
 function Program({ course, index, total, last }) {
   const several = total > 1;
+  // Підтеми — панель поверх сторінки: клік поза нею або Escape закриває
+  useEffect(() => {
+    const close = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return;
+      document.querySelectorAll('.s-topics-box[open]').forEach((d) => { if (e.type === 'keydown' || !d.contains(e.target)) d.open = false; });
+    };
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', close); };
+  }, []);
   return (
     <section className={`s-wrap s-sec s-program-wrap ${themeClass(course.theme)}`}>
       <div className="s-program-side">

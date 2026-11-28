@@ -1,5 +1,5 @@
 /*
- * Свій скролбар і свій курсор сайту. Лише на компʼютері з мишею (hover: hover, pointer: fine):
+ * Свій скролбар сайту (курсор — у cursor.jsx). Лише на компʼютері з мишею (hover: hover, pointer: fine):
  * на телефонах і планшетах лишаються системні. Обидва — лише прикраса: гортання й кліки працюють як завжди.
  */
 import { useEffect, useRef } from 'react';
@@ -102,92 +102,6 @@ export function OverlayScrollbar() {
   return (
     <div className="s-scroll" ref={track} aria-hidden="true" hidden>
       <div className="s-scroll-thumb" ref={thumb} />
-    </div>
-  );
-}
-
-/* ───────── Курсор ───────── */
-
-/** Що вважаємо інтерактивним: курсор над ним збільшується. */
-const INTERACTIVE = 'a[href], button:not(:disabled), [role="button"], [role="tab"], label, select, summary, .cc, input[type="checkbox"], input[type="radio"]';
-/** Поля вводу: тут свій курсор ховається, лишається звичний текстовий. */
-const TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]';
-/** Ознаки завантаження: кнопка «зайнята» або щось вантажиться. */
-const BUSY = '[aria-busy="true"], .is-busy, .btn-spin';
-
-/**
- * Свій курсор: точка точно під мишею й кільце, що м'яко її наздоганяє.
- * Стани: звичайний; над кнопкою чи посиланням — кільце більше й залите; натиснуто — менше;
- * завантаження (сторінка чи кнопка зайняті) — кільце крутиться; над полем вводу — системний текстовий курсор.
- */
-export function CustomCursor() {
-  const dot = useRef(null);
-  const ring = useRef(null);
-  useEffect(() => {
-    if (!finePointer()) return undefined;
-    const root = document.documentElement;
-    root.classList.add('has-cursor');
-    const pos = { x: -100, y: -100 };
-    const lag = { x: -100, y: -100 };
-    let raf = 0;
-    let shown = false;
-    let pending = 0; // скільки запитів зараз у дорозі
-
-    const set = (cls, on) => ring.current?.parentElement.classList.toggle(cls, on);
-    const loop = () => {
-      const k = calm() ? 1 : 0.22;
-      lag.x += (pos.x - lag.x) * k;
-      lag.y += (pos.y - lag.y) * k;
-      if (dot.current) dot.current.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
-      if (ring.current) ring.current.style.transform = `translate3d(${lag.x}px, ${lag.y}px, 0)`;
-      raf = Math.abs(pos.x - lag.x) + Math.abs(pos.y - lag.y) > 0.1 ? requestAnimationFrame(loop) : 0;
-    };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-    const onMove = (e) => {
-      pos.x = e.clientX; pos.y = e.clientY;
-      if (!shown) { lag.x = pos.x; lag.y = pos.y; shown = true; set('is-shown', true); }
-      const t = e.target instanceof Element ? e.target : null;
-      set('is-text', Boolean(t?.closest(TEXT)));
-      set('is-hover', Boolean(t?.closest(INTERACTIVE)) && !t?.closest(TEXT));
-      kick();
-    };
-    const onDown = () => set('is-down', true);
-    const onUp = () => set('is-down', false);
-    const onLeave = (e) => { if (!e.relatedTarget) { shown = false; set('is-shown', false); } };
-    const busyCheck = () => set('is-loading', pending > 0 || document.readyState !== 'complete' || Boolean(document.querySelector(BUSY)));
-
-    // Запити сайту: поки вони в дорозі довше за мить — курсор показує завантаження
-    const realFetch = window.fetch;
-    window.fetch = (...args) => {
-      // Короткі запити не мерехтять: завантаження показуємо, лише якщо запит довший за 250 мс
-      let fired = false;
-      const t = setTimeout(() => { fired = true; pending += 1; busyCheck(); }, 250);
-      return realFetch.apply(window, args).finally(() => {
-        clearTimeout(t);
-        if (fired) { pending -= 1; busyCheck(); }
-      });
-    };
-    const busyTimer = setInterval(busyCheck, 200);
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp);
-    document.addEventListener('pointerout', onLeave);
-    return () => {
-      root.classList.remove('has-cursor');
-      cancelAnimationFrame(raf);
-      clearInterval(busyTimer);
-      window.fetch = realFetch;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      document.removeEventListener('pointerout', onLeave);
-    };
-  }, []);
-  return (
-    <div className="s-cursor" aria-hidden="true">
-      <div className="s-cursor-ring" ref={ring}><span /></div>
-      <div className="s-cursor-dot" ref={dot}><span /></div>
     </div>
   );
 }

@@ -17,7 +17,8 @@ import { socialLinks, BootCtx, LeadCtx, SiteCtx, prettyPhone, telHref, useSite }
 import { directionPath } from './seo.js';
 import { createLeadQueue } from './leadQueue.js';
 import { ArticlePage, BlogPage } from './blog.jsx';
-import { CustomCursor, OverlayScrollbar } from './chrome.jsx';
+import { OverlayScrollbar } from './chrome.jsx';
+import { CursorRoot } from './cursor.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
 import '@fontsource-variable/nunito';
 import './themes.css';
@@ -282,6 +283,7 @@ export function SiteApp({ boot = {}, Router, routerProps }) {
     <SiteCtx.Provider value={site}>
       <LeadCtx.Provider value={openLead}>
         <Router {...routerProps}>
+          <CursorRoot>
           <PageEffects />
           <div className="site">
             <Header onLead={openLead} />
@@ -306,8 +308,8 @@ export function SiteApp({ boot = {}, Router, routerProps }) {
           </div>
           <TelegramFab />
           <OverlayScrollbar />
-          <CustomCursor />
           {lead && <LeadModal note={lead.note} phone={site.data?.contacts?.phone} onClose={() => setLead(null)} />}
+          </CursorRoot>
         </Router>
       </LeadCtx.Provider>
     </SiteCtx.Provider>

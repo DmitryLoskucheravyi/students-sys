@@ -87,9 +87,40 @@ with sync_playwright() as pw:
 
     # Свій курсор і скролбар (миша): системний скролбар схований, курсор міняє стан над кнопкою
     check("системного скролбара немає, сайт до краю", g.evaluate("innerWidth - document.documentElement.clientWidth") == 0)
-    check("свій скролбар і курсор увімкнені", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll') && document.documentElement.classList.contains('has-cursor')"))
-    g.mouse.move(5, 400); g.locator(".s-head-cta").hover(); g.wait_for_timeout(200)
-    check("курсор над кнопкою: стан «наведення»", "is-hover" in g.locator(".s-cursor").get_attribute("class"))
+    check("свій скролбар і курсор увімкнені", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll') && document.documentElement.classList.contains('has-custom-cursor')"))
+    scale = lambda: g.locator(".inv-cursor-scale").get_attribute("style") or ""
+    g.mouse.move(400, 500); g.wait_for_timeout(300)
+    bf = lambda: g.locator(".inv-cursor-dot").evaluate("e => getComputedStyle(e).backdropFilter")
+    # Фон (порожнє місце секції): коло 40 px з інверсією
+    g.locator(".s-trial").scroll_into_view_if_needed(); g.wait_for_timeout(200)
+    box = g.locator(".s-trial-facts").bounding_box()
+    # Проміжок між картками фактів — чистий фон секції
+    gx, gy = box["x"] + box["width"] / 2, box["y"] + 4
+    g.mouse.move(gx, gy); g.wait_for_timeout(300)
+    under = g.evaluate(f"document.elementFromPoint({gx}, {gy})?.className")
+    check("курсор: над фоном — коло 40 px з інверсією", "0.444" in scale() and bf() == "invert(1)" and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {bf()} {under}")
+    # Звичайний текст: без інверсії
+    t = g.locator(".s-trial-lead").bounding_box()
+    g.mouse.move(t["x"] + 30, t["y"] + 10); g.wait_for_timeout(300)
+    check("курсор: над звичайним текстом — без інверсії", bf() == "none", bf())
+    # Декоративна іконка: без інверсії
+    ic = g.locator(".s-trial-ico").first.bounding_box()
+    g.mouse.move(ic["x"] + ic["width"] / 2, ic["y"] + ic["height"] / 2); g.wait_for_timeout(300)
+    check("курсор: над декоративною іконкою — без інверсії", bf() == "none", bf())
+    g.locator(".s-head-cta").hover(); g.wait_for_timeout(300)
+    check("курсор: над кнопкою — 90 px з інверсією", "scale(1)" in scale() and bf() == "invert(1)", f"{scale()} {bf()}")
+    g.mouse.down(); check("курсор: натиснуто — ×0.8", "scale(0.8)" in scale(), scale()); g.mouse.up()
+    g.keyboard.press("Escape"); g.wait_for_timeout(300)
+    check("курсор-інверсія: поверх усього", g.locator(".inv-cursor").evaluate("e => getComputedStyle(e).zIndex") == "2147483647")
+    saw = g.evaluate("""() => new Promise((done) => {
+      const dot = document.querySelector('.inv-cursor-dot');
+      const mo = new MutationObserver(() => { if (dot.classList.contains('is-loading')) { mo.disconnect(); done(true); } });
+      mo.observe(dot, { attributes: true });
+      document.querySelector('.s-nav a[href="/prices"]').click();
+      setTimeout(() => { mo.disconnect(); done(false); }, 2000);
+    })""")
+    check("курсор: пульсує під час переходу між сторінками", saw)
+    g.go_back(); g.wait_for_load_state("networkidle")
     g.mouse.wheel(0, 600); g.wait_for_timeout(200)
     check("повзунок зʼявляється під час гортання", "is-on" in g.locator(".s-scroll").get_attribute("class"))
     g.evaluate("window.scrollTo(0, 0)")
@@ -149,6 +180,15 @@ with sync_playwright() as pw:
     expect(quiz.locator(".cx-verdict")).to_contain_text("Scratch"); check("опитувальник радить Scratch для 6–8", True)
     quiz.locator("label", has_text="12–14").click(); quiz.locator("label", has_text="Так, писав код").click()
     check("опитувальник змінює пораду", "Scratch" not in quiz.locator(".cx-verdict").inner_text(), quiz.locator(".cx-verdict").inner_text())
+
+    # Підтеми програми розгортаються поверх: висота секції не змінюється, клік поза панеллю закриває
+    prog = g.locator(".s-program-wrap")
+    h0 = prog.evaluate("e => e.offsetHeight")
+    g.locator(".s-topics-box summary").nth(1).click()
+    expect(g.locator(".s-topics-box[open] .s-topics")).to_be_visible()
+    check("підтеми поверх: висота секції та сама", prog.evaluate("e => e.offsetHeight") == h0)
+    g.locator(".s-program-side").click()
+    check("клік поза панеллю закриває підтеми", g.locator(".s-topics-box[open]").count() == 0)
 
     # Шлях: попередній, цей, наступний
     path_txt = g.locator(".cx-path").inner_text()
