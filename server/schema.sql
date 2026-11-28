@@ -530,3 +530,11 @@ CREATE TABLE IF NOT EXISTS notes (
   INDEX idx_notes_updated (updated_at),
   FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Свої назви програм для сертифікатів (крім курсів сайту). Сертифікати не зберігаються, лише ці назви.
+CREATE TABLE IF NOT EXISTS certificate_programs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  title_en VARCHAR(120) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -95,7 +95,7 @@ with sync_playwright() as pw:
 
     # Сторінка Python: справжній Python у браузері (під CSP сервера)
     g.goto(BASE + "/courses/python"); g.wait_for_load_state("networkidle")
-    check("шапка курсу: ≈ занять і місяців", "≈ 32 заняття" in g.locator(".s-course-hero").inner_text())
+    check("шапка курсу: ≈ занять і місяців", "≈ 32 заняття" in g.locator(".s-course-hero").inner_text() and "," not in g.locator(".s-course-hero-meta").inner_text())
     demo = g.locator(".cx-demo")
     demo.locator(".cx-code").fill('name = "Тарас"\nprint("Привіт,", name)\nprint(sum(range(5)))')
     demo.get_by_role("button", name="Запустити ▶").click()
@@ -111,7 +111,11 @@ with sync_playwright() as pw:
 
     # Таймлайн і калькулятор
     tl = g.locator(".cx-timeline li").all_inner_texts()
-    check("таймлайн 4 / 8 / 16 з абонементами", len(tl) == 3 and "Після 4 занять" in tl[0] and "«Старт»" in tl[0] and "Вгадай число" in tl[1], str(tl))
+    check("таймлайн 4 / 8 / 16 без назв абонементів", len(tl) == 3 and "Після 4 занять" in tl[0] and "абонемент" not in " ".join(tl) and "Вгадай число" in tl[1], str(tl))
+    hero = g.locator(".s-course-hero")
+    check("шапка курсу в кольорі курсу, без іконки спереду", hero.evaluate("e => getComputedStyle(e).backgroundColor") != "rgb(47, 33, 114)" and hero.locator(".course-ico").count() == 0)
+    check("тривалість у шапці окремими плашками", hero.locator(".s-course-hero-meta li").count() == 3)
+    check("слова: різні кольори карток", len(set(g.locator(".cx-words li").evaluate_all("els => els.map(e => getComputedStyle(e).backgroundColor)"))) >= 4)
     calc = g.locator(".cx-calc")
     ctext = lambda: calc.inner_text().replace(" ", " ")
     check("калькулятор: 2 на тиждень → 8 занять, 3 200 ₴", "3 200 ₴" in ctext() and "«Базовий»" in ctext(), ctext()[:120])
@@ -148,6 +152,8 @@ with sync_playwright() as pw:
     g.goto(BASE + "/courses/scratch"); g.wait_for_load_state("networkidle")
     g.locator(".cx-palette .cx-block", has_text="стрибнути").click()
     check("Scratch: блок додано", g.locator(".cx-repeat .cx-block").count() == 5)
+    # Усі команди виконуються: поворот униз і крок униз змінюють положення (раніше крок упирався в край)
+    g.locator(".cx-palette .cx-block", has_text="поворот").click(); g.locator(".cx-palette .cx-block", has_text="іти 40").click()
     start = g.locator(".cx-cat").get_attribute("style")
     g.get_by_role("button", name="Запустити 🏁").click(); g.wait_for_timeout(1500)
     check("Scratch: котик рухається", g.locator(".cx-cat").get_attribute("style") != start)

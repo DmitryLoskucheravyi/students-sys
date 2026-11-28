@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, DatePicker, ErrorNote, Input, PageTools, Segmented, Select, useUI } from '../ui.jsx';
-import { IconAward } from '../icons.jsx';
+import { api, useData } from '../api.js';
+import { Button, DatePicker, ErrorNote, Input, Modal, PageTools, Segmented, Select, useAction, useUI } from '../ui.jsx';
+import { IconAward, IconPlus, IconTrash } from '../icons.jsx';
 import { todayISO } from '../fmt.js';
 import { SITE_DIRECTIONS } from '../site/directions.js';
 import { LEVELS, buildPdf, buildPng, renderPdf } from './certificates/render.js';
@@ -15,7 +16,12 @@ const COURSE_EN = {
   'frontend-pro': 'Frontend PRO',
   backend: 'Backend',
 };
-const courseTitle = (id, lang) => {
+/** Назва програми: курс сайту (id напрямку) або своя назва ('own:<id>'), мовою сертифіката. */
+const courseTitle = (id, lang, own = []) => {
+  if (String(id).startsWith('own:')) {
+    const p = own.find((x) => `own:${x.id}` === id);
+    return p ? (lang === 'en' && p.title_en ? p.title_en : p.title) : '';
+  }
   const d = SITE_DIRECTIONS.find((x) => x.id === id);
   if (!d) return '';
   return lang === 'en' ? COURSE_EN[id] ?? d.title : d.title;
@@ -55,9 +61,18 @@ export default function Certificates() {
   const [busy, setBusy] = useState(false);
   const canvas = useRef(null);
   const box = useRef(null);
-  const { toast } = useUI();
+  const { toast, confirm } = useUI();
 
-  const data = { lang, level, gender, name, course: courseTitle(course, lang), date: date ? ddmmyyyy(date) : '', number };
+  const programs = useData('/certificates/programs');
+  const own = programs.data ?? [];
+  const [adding, setAdding] = useState(false);
+  const [runProg] = useAction();
+  const data = { lang, level, gender, name, course: courseTitle(course, lang, own), date: date ? ddmmyyyy(date) : '', number };
+  const ownSelected = String(course).startsWith('own:') ? own.find((x) => `own:${x.id}` === course) : null;
+  const removeOwn = async () => {
+    if (!ownSelected || !(await confirm({ title: `Видалити назву «${ownSelected.title}»?`, text: 'Видані сертифікати це не зачепить: вони ніде не зберігаються.', action: 'Видалити', danger: true }))) return;
+    if (await runProg(() => api(`/certificates/programs/${ownSelected.id}`, { method: 'DELETE' }), 'Назву видалено')) { setCourse('scratch'); programs.reload(); }
+  };
   const key = JSON.stringify(data);
 
   // Прев'ю: той самий PDF, намальований під ширину блоку. Перемальовуємо з невеликою паузою після змін.
@@ -113,8 +128,15 @@ export default function Certificates() {
           )}
           <Input label="Ім'я та прізвище" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)}
             hint={lang === 'en' ? 'Латиницею, як у документах' : undefined} />
-          <Select label="Курс" value={course} onChange={(v) => v && setCourse(v)}
-            options={SITE_DIRECTIONS.map((d) => ({ value: d.id, label: courseTitle(d.id, lang) }))} />
+          <Select label="Курс або програма" value={course} onChange={(v) => v && setCourse(v)}
+            options={[
+              ...SITE_DIRECTIONS.map((d) => ({ value: d.id, label: courseTitle(d.id, lang) })),
+              ...own.map((p) => ({ value: `own:${p.id}`, label: courseTitle(`own:${p.id}`, lang, own), hint: 'своя назва' })),
+            ]} />
+          <div className="cert-own">
+            <Button variant="ghost" small icon={<IconPlus size={16} />} onClick={() => setAdding(true)}>Своя назва</Button>
+            {ownSelected && <Button variant="ghost" small icon={<IconTrash size={16} />} onClick={removeOwn}>Видалити цю назву</Button>}
+          </div>
           <div className="form-row">
             <DatePicker label="Дата" value={date} onChange={(v) => v && setDate(v)} />
             <Input label="Номер" maxLength={30} value={number} onChange={(e) => setNumber(e.target.value)} />
@@ -129,6 +151,34 @@ export default function Certificates() {
           <canvas ref={canvas} role="img" aria-label="Попередній перегляд сертифіката" />
         </div>
       </div>
+      {adding && (
+        <ProgramForm onClose={() => setAdding(false)}
+          onDone={(p) => { setAdding(false); programs.reload(); setCourse(`own:${p.id}`); }} />
+      )}
     </>
+  );
+}
+
+/** Нова своя назва програми: українською і, за бажання, англійською (для сертифіката англійською). */
+function ProgramForm({ onClose, onDone }) {
+  const [title, setTitle] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+  const [run, busy] = useAction();
+  const submit = async (e) => {
+    e.preventDefault();
+    const p = await run(() => api('/certificates/programs', { method: 'POST', body: { title, title_en: titleEn } }), 'Назву додано');
+    if (p) onDone(p);
+  };
+  return (
+    <Modal title="Своя назва програми" onClose={onClose} narrow>
+      <form className="form" onSubmit={submit}>
+        <Input label="Назва" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} hint="Наприклад: Літній інтенсив з Python" />
+        <Input label="Назва англійською" maxLength={120} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} hint="Необов'язково: для сертифіката англійською" />
+        <div className="form-actions">
+          <Button variant="ghost" onClick={onClose}>Назад</Button>
+          <Button type="submit" busy={busy}>Додати</Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

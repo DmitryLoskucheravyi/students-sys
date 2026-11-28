@@ -8,11 +8,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { money } from '../fmt.js';
 import { Button } from '../ui.jsx';
-import { IconRight, IconTick } from '../icons.jsx';
+import { IconDown, IconRight, IconTick } from '../icons.jsx';
 import { COURSE_EXTRAS, INTERESTS, LESSON_FLOW } from './courseExtras.js';
 import { SITE_DIRECTIONS, courseLength, lessonsLabel, monthsLabel } from './directions.js';
 import { directionPath } from './seo.js';
 import { useLead } from './ctx.js';
+import { Reveal } from './motion.jsx';
 
 export const extrasOf = (d) => COURSE_EXTRAS[d.id] ?? null;
 
@@ -35,7 +36,7 @@ export function CourseDemo({ d }) {
   const Demo = { python: PythonDemo, web: WebDemo, scratch: BlocksDemo, prompt: PromptDemo, typing: TypingDemo, api: ApiDemo }[demo.kind];
   if (!Demo) return null;
   return (
-    <section className="s-wrap s-sec cx" aria-labelledby="cx-demo">
+    <section className="s-wrap s-sec cx is-band is-tint" aria-labelledby="cx-demo">
       <div className="cx-head"><p className="cx-kicker">Спробуй сам</p><h2 id="cx-demo">{demo.title}</h2></div>
       <Demo demo={demo} />
     </section>
@@ -133,7 +134,7 @@ const START_PROGRAM = ['move', 'say', 'turn', 'move'];
 function BlocksDemo() {
   const [prog, setProg] = useState(START_PROGRAM);
   const [times, setTimes] = useState(2);
-  const [cat, setCat] = useState({ x: 60, y: 150, dir: 0, say: '', jump: false });
+  const [cat, setCat] = useState({ x: 160, y: 95, dir: 0, say: '', jump: false });
   const [trail, setTrail] = useState([]);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
@@ -142,7 +143,7 @@ function BlocksDemo() {
   const run = async () => {
     stop.current = false;
     setRunning(true);
-    let s = { x: 60, y: 150, dir: 0, say: '', jump: false };
+    let s = { x: 160, y: 95, dir: 0, say: '', jump: false };
     const path = [[s.x, s.y]];
     setCat(s); setTrail([...path]);
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -151,7 +152,13 @@ function BlocksDemo() {
         if (stop.current) break;
         if (b === 'move') {
           const rad = (s.dir * Math.PI) / 180;
-          s = { ...s, say: '', x: Math.max(20, Math.min(300, s.x + 40 * Math.cos(rad))), y: Math.max(20, Math.min(170, s.y + 40 * Math.sin(rad))) };
+          const wrap = (v, max) => ((v % max) + max) % max;
+          const nx = s.x + 40 * Math.round(Math.cos(rad));
+          const ny = s.y + 40 * Math.round(Math.sin(rad));
+          const out = nx < 0 || nx > 320 || ny < 0 || ny > 190;
+          s = { ...s, say: '', x: wrap(nx, 320), y: wrap(ny, 190) };
+          // Вийшов за край — зʼявляється з протилежного боку, слід починається заново
+          if (out) path.length = 0;
           path.push([s.x, s.y]);
         } else if (b === 'turn') s = { ...s, say: '', dir: (s.dir + 90) % 360 };
         else if (b === 'say') s = { ...s, say: 'Привіт!' };
@@ -321,7 +328,7 @@ function ApiDemo({ demo }) {
 
 export const TIMELINE_STEPS = [4, 8, 16];
 
-export function CourseTimeline({ d, plans = [] }) {
+export function CourseTimeline({ d }) {
   const items = extrasOf(d)?.timeline;
   if (!items?.length) return null;
   return (
@@ -330,11 +337,10 @@ export function CourseTimeline({ d, plans = [] }) {
       <ol className="cx-timeline">
         {items.map((text, i) => {
           const n = TIMELINE_STEPS[i];
-          const plan = plans.find((p) => Number(p.lessons_count) === n);
           return (
             <li key={n}>
               <span className="cx-dot" aria-hidden="true">{n}</span>
-              <p className="cx-when">Після {n} занять{plan ? <small>абонемент «{plan.name}»</small> : null}</p>
+              <p className="cx-when">Після {n} занять</p>
               <p>{text}</p>
             </li>
           );
@@ -389,15 +395,15 @@ export function PriceCalc({ d, plans = [] }) {
 export function LessonFlow({ d }) {
   const today = extrasOf(d)?.today;
   return (
-    <section className="s-wrap s-sec cx">
+    <section className="s-wrap s-sec cx is-band is-wash">
       <Head kicker="60 хвилин" title="Як проходить одне заняття" />
       <ol className="cx-flow">
         {LESSON_FLOW.map((s, i) => (
-          <li key={s.title}>
-            <span className="cx-flow-n">{i + 1}</span>
-            <h3>{s.title}</h3>
+          <Reveal as="li" key={s.title}>
+            <h3><span className="cx-flow-n">{i + 1}</span>{s.title}</h3>
             <p>{s.text}</p>
-          </li>
+            {i < LESSON_FLOW.length - 1 && <span className="cx-flow-arrow" aria-hidden="true"><IconDown size={30} /></span>}
+          </Reveal>
         ))}
       </ol>
       {today && <p className="cx-today"><b>Приклад із курсу:</b> сьогодні {today}.</p>}
@@ -433,7 +439,7 @@ export function CourseTrio({ d }) {
   const [pick, setPick] = useState(null);
   if (!t) return null;
   return (
-    <section className="s-wrap s-sec cx">
+    <section className="s-wrap s-sec cx is-band is-soft">
       <Head kicker="Зсередини" title="Тест, домашнє і звіт цього курсу" />
       <div className="cx-trio">
         <article className="cx-card">
@@ -517,7 +523,7 @@ export function FitQuiz({ d }) {
     </fieldset>
   );
   return (
-    <section className="s-wrap s-sec cx">
+    <section className="s-wrap s-sec cx is-band is-soft">
       <Head kicker="3 питання" title="Чи підійде курс вашій дитині?" />
       <div className="cx-quiz">
         {q('Скільки дитині років?', AGE_GROUPS, age, setAge, 'fit-age')}
@@ -537,6 +543,9 @@ export function FitQuiz({ d }) {
 
 /* ───────── 8. Слова, які дитина почне вживати ───────── */
 
+/** Скільки кольорів у наборі карток (is-c0 … is-c5 у site.css) */
+const PALETTE = 6;
+
 export function CourseWords({ d }) {
   const words = extrasOf(d)?.words;
   if (!words?.length) return null;
@@ -544,7 +553,7 @@ export function CourseWords({ d }) {
     <section className="s-wrap s-sec cx">
       <Head kicker="Словник для батьків" title="Слова, які дитина почне вживати вдома" />
       <ul className="cx-words">
-        {words.map(([w, text]) => <li key={w}><b>{w}</b><span>{text}</span></li>)}
+        {words.map(([w, text], i) => <li key={w} className={`is-c${i % PALETTE}`}><b>{w}</b><span>{text}</span></li>)}
       </ul>
     </section>
   );
@@ -556,11 +565,11 @@ export function CourseWorries({ d }) {
   const list = extrasOf(d)?.worries;
   if (!list?.length) return null;
   return (
-    <section className="s-wrap s-sec cx">
+    <section className="s-wrap s-sec cx is-band is-dark">
       <Head kicker="Чесно" title="Хвилюєтесь, що…" />
       <div className="cx-worries">
-        {list.map(([q, a]) => (
-          <article key={q}>
+        {list.map(([q, a], i) => (
+          <article key={q} className={`is-c${(i + 2) % PALETTE}`}>
             <h3>{q}</h3>
             <p>{a}</p>
           </article>

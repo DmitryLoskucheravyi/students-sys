@@ -60,6 +60,7 @@ with sync_playwright() as pw:
 
     ct, t = new(b); login(t, "teacher", "teacher123")
     check("вчителю шаблони закриті", ct.request.get(f"{BASE}/api/certificates/files/senior.pdf").status == 403)
+    check("вчителю свої назви закриті", ct.request.get(f"{BASE}/api/certificates/programs").status == 403)
     check("вчитель не бачить сертифікатів у меню", t.locator(".rail-nav a", has_text="Сертифікати").count() == 0)
     ct.close()
 
@@ -106,6 +107,26 @@ with sync_playwright() as pw:
         check(f"EN PDF: «{part}»", has(txt, part), txt.replace("\n", " | ")[:200])
     check("EN: жодної кирилиці", not any("Ѐ" <= ch <= "ӿ" for ch in txt), txt[:120])
     p.locator(".cert-preview").screenshot(path=str(OUT / "cert-preview-en.png"))
+
+    # Своя назва програми: додати, обрати, видати; англійською — англійська назва; видалити
+    p.locator(".segmented label", has_text="Українська").click()
+    p.get_by_role("button", name="Своя назва").click()
+    f = p.get_by_role("dialog", name="Своя назва програми")
+    f.get_by_label("Назва", exact=True).fill("Літній інтенсив з Python")
+    f.get_by_label("Назва англійською").fill("Python Summer Intensive")
+    f.get_by_role("button", name="Додати").click()
+    expect(p.get_by_label("Курс або програма")).to_contain_text("Літній інтенсив з Python"); check("своя назва додана й обрана", True)
+    check("своя назва збережена для всіх менеджерів", any(x["title"] == "Літній інтенсив з Python" for x in ctx.request.get(f"{BASE}/api/certificates/programs").json()))
+    p.get_by_label("Ім'я та прізвище").fill("Тарас Шевченко")
+    files = issue(p, "cert-own")
+    check("PDF: своя назва програми", has(pdf_text(files[".pdf"][0]), "«Літній інтенсив з Python»"))
+    p.locator(".segmented label", has_text="English").click()
+    p.get_by_label("Ім'я та прізвище").fill("Taras Shevchenko")
+    files = issue(p, "cert-own-en")
+    check("EN PDF: англійська назва програми", has(pdf_text(files[".pdf"][0]), "“Python Summer Intensive”"))
+    p.get_by_role("button", name="Видалити цю назву").click()
+    p.get_by_role("dialog").get_by_role("button", name="Видалити").click()
+    expect(p.get_by_label("Курс або програма")).not_to_contain_text("Python Summer Intensive"); check("свою назву видалено", True)
 
     # Телефон: вхід зі сторінки «Люди», без прокрутки вбік
     cm, pm = new(b, 390, 820); login(pm, "manager", "manager123")

@@ -16,6 +16,7 @@ import { CourseList, DirectionSlider } from './direction.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
 import { directionMeta, subtopicsWord } from './logic.js';
 import { Reveal } from './motion.jsx';
+import { Atom, CodeXml, Keyboard, Puzzle, Server, Sparkles, SquareTerminal } from 'lucide-react';
 import { ArticleCard } from './blog.jsx';
 import { ARTICLES } from './articles.js';
 import {
@@ -26,7 +27,7 @@ import {
   notFoundMeta, priceFacts, pricesMeta, privacyMeta, projectsMeta, reviewsMeta,
 } from './seo.js';
 import {
-  CourseCard, CtaBand, DirectionIcon, GiftCard, HomePlans, TrialBlock, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
+  CourseCard, CtaBand, GiftCard, HomePlans, TrialBlock, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
   SectionHead, SiteData, SliderSection, siteImage, useSeo,
 } from './parts.jsx';
 
@@ -329,6 +330,12 @@ export function CoursePage() {
   return <CourseView course={{ ...found, reviews: (data?.reviews ?? []).filter((r) => r.direction === found.id) }} />;
 }
 
+/** Іконка курсу на тлі шапки: своя для кожного курсу. */
+const HERO_ICON = { pc: Keyboard, scratch: Puzzle, ai: Sparkles, python: SquareTerminal, frontend: CodeXml, 'frontend-pro': Atom, backend: Server };
+
+/** Короткий опис у шапці: перше речення опису курсу. Повний — у description сторінки. */
+const heroText = (course) => (course.summary ? course.summary.split(/(?<=[.!?])\s/)[0] : courseDescription(course));
+
 /** Курс: крихти, шапка, програми його курсів по черзі, відгуки, інші курси. */
 function CourseView({ course }) {
   const { data } = useSite();
@@ -344,7 +351,7 @@ function CourseView({ course }) {
     .sort((a, b) => a.k - b.k).map((x) => x.d);
   return (
     <>
-      <section className={`s-course-hero ${themeClass(course.theme)}`}>
+      <section className="s-course-hero" style={{ '--ch-bg': course.look?.accent, '--ch-on': course.look?.onAccent }}>
         <div className="s-wrap s-course-hero-in">
           <nav className="s-crumbs" aria-label="Хлібні крихти">
             <ol>
@@ -353,15 +360,14 @@ function CourseView({ course }) {
               <li aria-current="page">{course.title}</li>
             </ol>
           </nav>
-          <DirectionIcon d={course} size={34} />
           <h1>{course.title}{' '}<span className="s-h1-sub">онлайн-курс для дітей</span></h1>
-          <p className="s-lead">{courseDescription(course)}</p>
+          <p className="s-lead">{heroText(course)}</p>
           <div className="s-course-hero-actions">
             <Button className="btn-onred s-big" onClick={() => lead(`Курс: ${course.title}`)}>Записатись на курс</Button>
-            {meta && <span className="s-course-hero-meta">{meta}</span>}
+            {meta && <ul className="s-course-hero-meta">{meta.split(', ').map((m) => <li key={m}>{m}</li>)}</ul>}
           </div>
         </div>
-        <span className="s-course-hero-mark" aria-hidden="true">{course.icon_image ? <img src={siteImage(course.icon_image)} alt="" /> : <CourseIcon course={course} size={320} />}</span>
+        <span className="s-course-hero-mark" aria-hidden="true">{(() => { const Icon = HERO_ICON[course.id]; return Icon ? <Icon size={340} strokeWidth={1.6} /> : <CourseIcon course={course} size={320} />; })()}</span>
       </section>
 
       {/* Кольори курсу (як на його картці) для блоків сторінки: courseBlocks.jsx, стилі .cx у site.css */}
@@ -370,7 +376,7 @@ function CourseView({ course }) {
 
       {withSteps.map((c, k) => <Program key={c.id} course={c} index={k} total={withSteps.length} last={k === withSteps.length - 1} />)}
 
-      <CourseTimeline d={course} plans={data?.plans} />
+      <CourseTimeline d={course} />
       <LessonFlow d={course} />
       <FirstLast d={course} />
       <CourseTrio d={course} />

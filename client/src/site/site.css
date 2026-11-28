@@ -1254,7 +1254,6 @@
 .cx-flow h3 { font: 700 17px/1.25 var(--display); letter-spacing: -0.02em; }
 .cx-flow p { color: var(--muted); font-size: 15px; line-height: 1.45; }
 .cx-today { margin-top: 14px; padding: 14px 16px; border: 2px dashed color-mix(in srgb, var(--cx-a) 45%, transparent); border-radius: 16px; font-size: 16px; line-height: 1.5; }
-@media (min-width: 900px) { .cx-flow { grid-template-columns: repeat(5, 1fr); } .cx-flow li { grid-template-columns: 1fr; align-content: start; } .cx-flow-n { grid-row: auto; margin-bottom: 8px; } }
 
 /* Перше й останнє */
 .cx-fl { position: relative; display: grid; gap: 12px; }
@@ -1370,3 +1369,48 @@ a.cx-node-in:hover { background: var(--cx-s); }
 .s-article-courses span { opacity: 0.7; font-size: 14px; }
 .s-article-courses svg { margin-left: auto; }
 .s-article-more { font: 800 clamp(24px, 6vw, 36px)/1.1 var(--display); letter-spacing: -0.04em; margin-bottom: 16px; }
+
+/* Шапка сторінки курсу: колір курсу (акцент з його картки), іконка курсу лише великим знаком на тлі */
+.s-course-hero { background: var(--ch-bg, var(--red-fill)); color: var(--ch-on, var(--on-red)); }
+.s-course-hero .btn-onred { background: #fff; color: var(--ink); }
+.s-course-hero-mark { right: -50px; bottom: -70px; opacity: 0.16; color: currentColor; }
+.s-course-hero-mark svg { display: block; }
+.s-course-hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; opacity: 1; }
+.s-course-hero-meta li { padding: 7px 12px; border-radius: 99px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 14px; font-weight: 700; }
+@media (min-width: 900px) { .s-course-hero-mark { right: 4%; bottom: -60px; } .s-course-hero-mark svg { width: 420px; height: 420px; } }
+
+/* Сторінка курсу: частина секцій на кольоровій смузі на всю ширину екрана (тло виходить за .s-wrap) */
+.cx.is-band { --band: var(--wash); margin-top: 56px; padding-top: 48px; padding-bottom: 52px; background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
+.cx.is-band + .cx.is-band { margin-top: 0; }
+.cx.is-wash { --band: var(--wash); }
+.cx.is-soft { --band: color-mix(in srgb, var(--cx-a) 12%, #fff); }
+.cx.is-tint { --band: color-mix(in srgb, var(--cx-a) 22%, #fff); }
+.cx.is-dark { --band: var(--dark); color: var(--on-dark); }
+.cx.is-dark .cx-kicker { color: color-mix(in srgb, var(--cx-a) 55%, #fff); }
+.cx.is-soft .cx-card, .cx.is-soft .cx-quiz { background: #fff; }
+.cx.is-soft .cx-card.is-report { background: var(--cx-a); color: var(--cx-o); }
+.cx.is-soft .cx-card.is-report .cx-card-tag { color: var(--ink); }
+.cx.is-tint .cx-demo { background: transparent; padding: 0; }
+
+/* Кольорові картки: слова й страхи */
+.cx-words li.is-c0, .cx-worries .is-c0 { background: #ffe1d2; }
+.cx-words li.is-c1, .cx-worries .is-c1 { background: #dff1e4; }
+.cx-words li.is-c2, .cx-worries .is-c2 { background: #e6defc; }
+.cx-words li.is-c3, .cx-worries .is-c3 { background: #fff0b8; }
+.cx-words li.is-c4, .cx-worries .is-c4 { background: #d9ecfb; }
+.cx-words li.is-c5, .cx-worries .is-c5 { background: #fbdbe7; }
+.cx-words li b { color: var(--ink); }
+.cx-words li span, .cx-worries article p { color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.cx-worries article { color: var(--ink); }
+
+/* Як проходить заняття: текстом, між кроками стрілка вниз; кроки виринають під час гортання */
+.cx-flow { display: block; max-width: 640px; margin: 0 auto; padding: 0; list-style: none; }
+.cx-flow li { display: block; padding: 0; border-radius: 0; background: none; text-align: center; }
+.cx-flow h3 { display: flex; align-items: center; justify-content: center; gap: 12px; font: 800 clamp(22px, 5vw, 30px)/1.15 var(--display); letter-spacing: -0.03em; }
+.cx-flow-n { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--cx-a); color: var(--cx-o); font: 800 17px/1 var(--display); margin: 0; }
+.cx-flow p { margin-top: 8px; color: var(--muted); font-size: 17px; line-height: 1.5; }
+.cx-flow-arrow { display: grid; place-items: center; margin: 14px auto 16px; color: var(--cx-t); animation: cx-bob 1.6s ease-in-out infinite; }
+@keyframes cx-bob { 50% { transform: translateY(6px); } }
+.cx-today { max-width: 640px; margin: 22px auto 0; text-align: center; background: #fff; }
+@media (prefers-reduced-motion: reduce) { .cx-flow-arrow { animation: none; } }
+.cx.is-soft .cx-q label:not(.is-on), .cx.is-soft .cx-verdict { background: var(--wash); }

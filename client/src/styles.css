@@ -1708,3 +1708,4 @@ button.stop:active { transform: scale(0.94); }
   .cert { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; align-items: start; }
   .cert-preview { position: sticky; top: 24px; }
 }
+.cert-own { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
