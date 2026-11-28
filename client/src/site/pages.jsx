@@ -16,7 +16,7 @@ import { CourseList, DirectionSlider } from './direction.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
 import { directionMeta, subtopicsWord } from './logic.js';
 import { Reveal } from './motion.jsx';
-import { Atom, CodeXml, Keyboard, Puzzle, Server, Sparkles, SquareTerminal } from 'lucide-react';
+import { Atom, CodeXml, Compass, Gamepad2, Keyboard, Puzzle, Rocket, Search, Server, Sparkles, SquareTerminal } from 'lucide-react';
 import { ArticleCard } from './blog.jsx';
 import { ARTICLES } from './articles.js';
 import {
@@ -203,7 +203,7 @@ export function Home() {
 
       <section className="s-wrap s-sec">
         <SectionHead title="Статті для батьків" to="/blog" more="Усі статті" />
-        <div className="s-posts">{ARTICLES.slice(0, 3).map((a) => <ArticleCard key={a.slug} a={a} />)}</div>
+        <div className="s-posts">{ARTICLES.slice(0, 4).map((a) => <ArticleCard key={a.slug} a={a} />)}</div>
       </section>
 
       <section className="s-wrap s-sec s-faq-sec">
@@ -407,8 +407,8 @@ export function FaqPage() {
   useSeo(faqMeta(data));
   return (
     <>
-      <PageHero title={PAGES.faq.title} lead={PAGES.faq.lead} />
-      <section className="s-wrap s-sec is-tight">
+      <PageHero title={PAGES.faq.title} lead={PAGES.faq.lead} center />
+      <section className="s-wrap s-sec is-tight s-faq-page">
         <FaqList items={faqItems(data)} />
       </section>
       <CtaBand title="Не знайшли відповіді?" text="Залиште заявку — ми зателефонуємо й відповімо на всі питання." />
@@ -452,9 +452,16 @@ export function PrivacyPage() {
   );
 }
 
+const NOT_FOUND_DECOR = [Compass, Puzzle, CodeXml, Rocket, Gamepad2, Search, Sparkles, SquareTerminal, Keyboard, Atom, Server];
+
 export function NotFound({ title = 'Сторінку не знайдено' }) {
   useSeo(notFoundMeta(title));
   return (
+    <div className="s-notfound-page">
+    {/* Великі бліді іконки на тлі: лише прикраса */}
+    <div className="s-notfound-decor" aria-hidden="true">
+      {NOT_FOUND_DECOR.map((Icon, i) => <Icon key={i} className={`n${i + 1}`} strokeWidth={1.4} />)}
+    </div>
     <section className="s-wrap s-notfound">
       <p className="s-404" aria-hidden="true">404</p>
       <h1>{title}</h1>
@@ -465,5 +472,6 @@ export function NotFound({ title = 'Сторінку не знайдено' }) {
         <Link to="/faq">Питання й відповіді</Link>
       </nav>
     </section>
+    </div>
   );
 }

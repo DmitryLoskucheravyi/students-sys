@@ -14,6 +14,7 @@ import { SITE_DIRECTIONS, courseLength, lessonsLabel, monthsLabel } from './dire
 import { directionPath } from './seo.js';
 import { useLead } from './ctx.js';
 import { Reveal } from './motion.jsx';
+import { BookOpen, CircleCheck, Clock, CodeXml, House, Laptop, Lightbulb, PencilLine } from 'lucide-react';
 
 export const extrasOf = (d) => COURSE_EXTRAS[d.id] ?? null;
 
@@ -392,10 +393,17 @@ export function PriceCalc({ d, plans = [] }) {
 
 /* ───────── 4. Як проходить заняття ───────── */
 
+/** Іконки на тлі блоку «Як проходить заняття»: компонент і місце (класи d1…d8 у site.css). */
+const FLOW_DECOR = [[Clock, 'd1'], [BookOpen, 'd2'], [CodeXml, 'd3'], [Lightbulb, 'd4'], [PencilLine, 'd5'], [Laptop, 'd6'], [CircleCheck, 'd7'], [House, 'd8']];
+
 export function LessonFlow({ d }) {
   const today = extrasOf(d)?.today;
   return (
-    <section className="s-wrap s-sec cx is-band is-wash">
+    <section className="s-wrap s-sec cx is-band is-deep">
+      {/* Іконки на тлі: лише прикраса */}
+      <div className="cx-decor" aria-hidden="true">
+        {FLOW_DECOR.map(([Icon, cls], i) => <Icon key={i} className={cls} strokeWidth={1.6} />)}
+      </div>
       <Head kicker="60 хвилин" title="Як проходить одне заняття" />
       <ol className="cx-flow">
         {LESSON_FLOW.map((s, i) => (

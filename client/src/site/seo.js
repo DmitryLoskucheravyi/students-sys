@@ -593,6 +593,7 @@ export function articleMeta(a) {
         timeRequired: `PT${a.minutes}M`,
         about: { '@type': 'Thing', name: 'Програмування для дітей' },
       },
+      ...(a.faq?.length ? [faqJsonLd(a.faq)] : []),
     ],
   });
 }

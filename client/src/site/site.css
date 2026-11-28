@@ -1333,8 +1333,9 @@ a.cx-node-in:hover { background: var(--cx-s); }
 @media (prefers-reduced-motion: reduce) { .cx-cat, .cx-cat > g, .cx-msg { transition: none; animation: none; } .cx-live::before { animation: none; } }
 
 /* ───────── Статті для батьків ───────── */
-.s-posts { display: grid; gap: 12px; }
-@media (min-width: 600px) { .s-posts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); } }
+/* Картки статей по центру: на телефоні одна під одною на всю ширину, ширше — рівні колонки, без порожнього місця збоку */
+.s-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 400px)); justify-content: center; gap: 12px; }
+@media (min-width: 600px) { .s-posts { gap: 16px; } }
 .s-post { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 22px; background: var(--wash); transition: transform 0.2s var(--ease, ease); }
 .s-post:hover { transform: translateY(-3px); }
 .s-post h3 { font: 800 21px/1.2 var(--display); letter-spacing: -0.03em; text-wrap: balance; }
@@ -1414,3 +1415,139 @@ a.cx-node-in:hover { background: var(--cx-s); }
 .cx-today { max-width: 640px; margin: 22px auto 0; text-align: center; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .cx-flow-arrow { animation: none; } }
 .cx.is-soft .cx-q label:not(.is-on), .cx.is-soft .cx-verdict { background: var(--wash); }
+
+/* Шапка курсу вища, а смуга «Спробуй сам» стикується з нею без білого проміжку */
+.s-course-hero-in { min-height: clamp(440px, 64vh, 680px); align-content: center; padding-top: 28px; padding-bottom: 56px; }
+.s-course-hero + .cx-scope > .cx.is-band:first-child { margin-top: 0; }
+
+/* «Як проходить заняття»: насичений темний колір курсу й розкидані іконки на тлі */
+.cx.is-deep { --band: color-mix(in srgb, var(--cx-a) 72%, #0d0a14); position: relative; color: #fff; }
+.cx.is-deep .cx-kicker { color: color-mix(in srgb, var(--cx-a) 35%, #fff); }
+.cx.is-deep .cx-flow p { color: rgb(255 255 255 / 0.8); }
+.cx.is-deep .cx-flow-n { background: #fff; color: color-mix(in srgb, var(--cx-a) 70%, #0d0a14); }
+.cx.is-deep .cx-flow-arrow { color: #fff; opacity: 0.85; }
+.cx.is-deep .cx-today { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.35); color: #fff; }
+.cx.is-deep .cx-head, .cx.is-deep .cx-flow, .cx.is-deep .cx-today { position: relative; z-index: 1; }
+.cx-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; color: #fff; }
+.cx-decor svg { position: absolute; width: 64px; height: 64px; }
+.cx-decor .d1 { left: 2%; top: 22%; transform: rotate(-14deg); width: 90px; height: 90px; }
+.cx-decor .d2 { right: 4%; top: 14%; transform: rotate(10deg); width: 80px; height: 80px; }
+.cx-decor .d3 { left: 12%; top: 55%; transform: rotate(8deg); }
+.cx-decor .d4 { right: 12%; top: 46%; transform: rotate(-10deg); width: 96px; height: 96px; }
+.cx-decor .d5 { left: 4%; bottom: 8%; transform: rotate(18deg); width: 76px; height: 76px; }
+.cx-decor .d6 { right: 3%; bottom: 10%; transform: rotate(-6deg); width: 88px; height: 88px; }
+.cx-decor .d7 { left: 22%; top: 8%; transform: rotate(12deg); width: 48px; height: 48px; }
+.cx-decor .d8 { right: 22%; bottom: 4%; transform: rotate(-16deg); width: 52px; height: 52px; }
+/* Телефон: менше іконок і блідіші; на компʼютері — усі */
+.cx-decor { opacity: 0.09; }
+.cx-decor .d3, .cx-decor .d4, .cx-decor .d7, .cx-decor .d8 { display: none; }
+@media (min-width: 900px) { .cx-decor { opacity: 0.13; } .cx-decor .d3, .cx-decor .d4, .cx-decor .d7, .cx-decor .d8 { display: block; } }
+
+/* ───────── Свій скролбар поверх сайту (лише миша; chrome.jsx) ───────── */
+html.has-overlay-scroll { scrollbar-width: none; }
+html.has-overlay-scroll::-webkit-scrollbar { display: none; }
+.s-scroll { position: fixed; z-index: 90; top: 0; right: 0; bottom: 0; width: 14px; opacity: 0; transition: opacity 0.3s; }
+.s-scroll.is-on, .s-scroll:hover, .s-scroll.is-drag { opacity: 1; }
+.s-scroll-thumb { position: absolute; top: 0; right: 3px; width: 6px; border-radius: 99px; background: color-mix(in srgb, var(--red-fill) 70%, transparent); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5); transition: width 0.15s, right 0.15s, background 0.15s; will-change: transform; }
+.s-scroll:hover .s-scroll-thumb, .s-scroll.is-drag .s-scroll-thumb { right: 2px; width: 10px; background: var(--red-fill); }
+
+/* ───────── Свій курсор (лише миша; chrome.jsx) ───────── */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+html.has-cursor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
+html.has-cursor textarea, html.has-cursor [contenteditable="true"] { cursor: text !important; }
+html.has-cursor iframe { cursor: auto !important; }
+.s-cursor { position: fixed; z-index: 2147483000; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.s-cursor.is-shown { opacity: 1; }
+.s-cursor.is-text { opacity: 0; }
+.s-cursor-dot, .s-cursor-ring { position: absolute; top: 0; left: 0; will-change: transform; }
+.s-cursor-dot span { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--red-fill); box-shadow: 0 0 0 2px #fff; transition: transform 0.15s; }
+.s-cursor-ring span { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--red-fill) 55%, transparent); transition: transform 0.2s var(--ease, ease), background 0.2s, border-color 0.2s; }
+/* Над кнопкою чи посиланням: кільце більше й залите, точка зникає */
+.s-cursor.is-hover .s-cursor-ring span { transform: scale(1.5); background: color-mix(in srgb, var(--hl) 28%, transparent); border-color: var(--hl); }
+.s-cursor.is-hover .s-cursor-dot span { transform: scale(0.5); }
+/* Натиснуто */
+.s-cursor.is-down .s-cursor-ring span { transform: scale(0.8); }
+.s-cursor.is-hover.is-down .s-cursor-ring span { transform: scale(1.2); }
+/* Завантаження: кільце — дуга, що крутиться */
+.s-cursor.is-loading .s-cursor-ring span { border-color: color-mix(in srgb, var(--red-fill) 18%, transparent); border-top-color: var(--hl); border-right-color: var(--hl); animation: s-cursor-spin 0.7s linear infinite; }
+@keyframes s-cursor-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .s-cursor.is-loading .s-cursor-ring span { animation-duration: 2s; } }
+@media print { .s-cursor, .s-scroll { display: none; } }
+
+/* 404: великі бліді іконки на тлі */
+.s-notfound-page { position: relative; overflow: hidden; isolation: isolate; }
+.s-notfound-decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; color: var(--red-fill); opacity: 0.07; }
+.s-notfound-decor svg { position: absolute; width: 120px; height: 120px; }
+.s-notfound-decor .n1 { left: 4%; top: 8%; width: 170px; height: 170px; transform: rotate(-12deg); }
+.s-notfound-decor .n2 { right: 6%; top: 6%; width: 150px; height: 150px; transform: rotate(14deg); }
+.s-notfound-decor .n3 { left: 16%; bottom: 10%; transform: rotate(8deg); }
+.s-notfound-decor .n4 { right: 14%; bottom: 6%; width: 180px; height: 180px; transform: rotate(-18deg); }
+.s-notfound-decor .n5 { left: 38%; top: -20px; width: 90px; height: 90px; transform: rotate(20deg); }
+.s-notfound-decor .n6 { right: 34%; bottom: -24px; width: 100px; height: 100px; transform: rotate(-8deg); }
+.s-notfound-decor .n7, .s-notfound-decor .n8, .s-notfound-decor .n9, .s-notfound-decor .n10, .s-notfound-decor .n11 { display: none; }
+@media (min-width: 900px) {
+  .s-notfound-decor svg { width: 150px; height: 150px; }
+  .s-notfound-decor .n7, .s-notfound-decor .n8, .s-notfound-decor .n9, .s-notfound-decor .n10, .s-notfound-decor .n11 { display: block; }
+  .s-notfound-decor .n7 { left: 26%; top: 34%; width: 80px; height: 80px; transform: rotate(-20deg); }
+  .s-notfound-decor .n8 { right: 24%; top: 30%; width: 96px; height: 96px; transform: rotate(10deg); }
+  .s-notfound-decor .n9 { left: 2%; top: 46%; width: 130px; height: 130px; transform: rotate(6deg); }
+  .s-notfound-decor .n10 { right: 2%; top: 44%; width: 140px; height: 140px; transform: rotate(-6deg); }
+  .s-notfound-decor .n11 { left: 52%; bottom: 4%; width: 70px; height: 70px; transform: rotate(16deg); }
+}
+
+/* Сторінка «Питання й відповіді»: заголовок і список по центру */
+.s-page-hero.is-center { justify-items: center; text-align: center; }
+.s-page-hero.is-center .s-lead { margin-inline: auto; }
+.s-faq-page .s-faq { margin-inline: auto; }
+
+/* ───────── Сторінка статті: ширше, дві колонки на компʼютері ───────── */
+.s-article-page { display: grid; gap: 28px; padding-top: 24px; }
+.s-article { max-width: none; padding-top: 0; min-width: 0; }
+.s-article section { scroll-margin-top: 96px; }
+.s-article-short { margin-top: 22px; padding: 20px; border-radius: 20px; background: var(--dark); color: var(--on-dark); }
+.s-article-short h2 { font: 800 15px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hl); }
+.s-article-short ul { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.s-article-short li { display: flex; gap: 10px; font-size: 16.5px; line-height: 1.45; }
+.s-article-short li svg { flex: none; margin-top: 3px; color: var(--trial); }
+
+.s-article-toc.is-inline { margin-top: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper, #fff); }
+.s-article-toc.is-inline summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font: 700 16px/1.2 var(--display); cursor: pointer; list-style: none; }
+.s-article-toc.is-inline summary::-webkit-details-marker { display: none; }
+.s-article-toc.is-inline[open] summary svg { transform: rotate(180deg); }
+.s-article-toc.is-inline ol { margin: 0; padding: 0 16px 14px 34px; }
+.s-article-toc ol { display: grid; gap: 8px; }
+.s-article-toc a { color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
+.s-article-toc a:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.s-article-toc li::marker { color: var(--muted); font-weight: 700; }
+
+.s-article-faq { margin-top: 36px; }
+.s-article-faq details { margin-top: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper, #fff); }
+.s-article-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; cursor: pointer; list-style: none; }
+.s-article-faq summary::-webkit-details-marker { display: none; }
+.s-article-faq summary h3 { font: 700 17px/1.3 var(--display); letter-spacing: -0.02em; }
+.s-article-faq summary svg { flex: none; transition: transform 0.2s; }
+.s-article-faq details[open] summary svg { transform: rotate(180deg); }
+.s-article-faq details p { margin: 0; padding: 0 18px 16px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+
+.s-article-side { display: grid; gap: 14px; align-content: start; }
+.s-article-side-h { font: 800 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.s-article-toc.is-side { display: none; }
+.s-article-trial { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: var(--red-fill); color: var(--on-red); }
+.s-article-trial .s-article-side-h { color: var(--trial); }
+.s-article-trial p:not(.s-article-side-h) { font-size: 15.5px; line-height: 1.5; opacity: 0.92; }
+.s-article-trial .btn { background: #fff; color: var(--ink); }
+.s-article-side .s-article-courses { margin-top: 0; padding: 20px; border-radius: 20px; background: var(--wash); color: var(--ink); }
+.s-article-side .s-article-courses ul { margin-top: 12px; }
+.s-article-side .s-article-courses a { background: #fff; }
+.s-article-side .s-article-courses a:hover { background: color-mix(in srgb, var(--red-soft) 70%, #fff); }
+
+@media (min-width: 900px) {
+  .s-article-page { grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; padding-top: 32px; }
+  .s-article h1 { font-size: clamp(40px, 4.4vw, 60px); }
+  .s-article section p, .s-article section ul { font-size: 18px; }
+  .s-article-toc.is-inline { display: none; }
+  .s-article-side { position: sticky; top: 92px; }
+  .s-article-toc.is-side { display: grid; gap: 12px; padding: 20px; border-radius: 20px; border: 1px solid var(--line); }
+  .s-article-toc.is-side ol { margin: 0; padding-left: 20px; }
+}
+@media (min-width: 1200px) { .s-article-page { grid-template-columns: minmax(0, 1fr) 380px; gap: 64px; } }

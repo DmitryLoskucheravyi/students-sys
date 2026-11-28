@@ -85,8 +85,19 @@ with sync_playwright() as pw:
     fab = g.locator(".s-tg-fab")
     check("кнопка Telegram веде на Telegram школи", fab.get_attribute("href") == "https://t.me/bssedu", str(fab.get_attribute("href")))
 
+    # Свій курсор і скролбар (миша): системний скролбар схований, курсор міняє стан над кнопкою
+    check("системного скролбара немає, сайт до краю", g.evaluate("innerWidth - document.documentElement.clientWidth") == 0)
+    check("свій скролбар і курсор увімкнені", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll') && document.documentElement.classList.contains('has-cursor')"))
+    g.mouse.move(5, 400); g.locator(".s-head-cta").hover(); g.wait_for_timeout(200)
+    check("курсор над кнопкою: стан «наведення»", "is-hover" in g.locator(".s-cursor").get_attribute("class"))
+    g.mouse.wheel(0, 600); g.wait_for_timeout(200)
+    check("повзунок зʼявляється під час гортання", "is-on" in g.locator(".s-scroll").get_attribute("class"))
+    g.evaluate("window.scrollTo(0, 0)")
+
     # Статті на головній
-    check("на головній три статті", g.locator(".s-posts .s-post").count() == 3)
+    check("на головній чотири статті", g.locator(".s-posts .s-post").count() == 4)
+    left, right = g.evaluate("(() => { const w = document.querySelector('.s-posts').getBoundingClientRect(); const c = [...document.querySelectorAll('.s-posts .s-post')].map(e => e.getBoundingClientRect()); return [Math.min(...c.map((r) => r.left)) - w.left, w.right - Math.max(...c.map((r) => r.right))]; })()")
+    check("статті по центру, без порожнього місця з одного боку", abs(left - right) < 4, f"{left:.0f} / {right:.0f}")
 
     # Картки курсів: тривалість
     g.goto(BASE + "/courses"); g.wait_for_load_state("networkidle")
@@ -173,11 +184,24 @@ with sync_playwright() as pw:
     # Статті для батьків
     g.goto(BASE + "/blog"); g.wait_for_load_state("networkidle")
     posts = g.locator(".s-post")
-    check("сторінка статей: 4 статті", posts.count() == 4)
+    check("сторінка статей: 5 статей", posts.count() == 5)
     posts.first.click(); g.wait_for_load_state("networkidle")
     expect(g.locator("h1")).to_have_text("З якого віку вчити дитину програмуванню"); check("стаття відкривається", True)
     ld = g.locator("script[data-seo]").text_content()
     check("стаття: розмітка Article", '"@type":"Article"' in ld and '"datePublished":"2026-11-28"' in ld)
+    check("стаття: розмітка FAQPage з питань статті", '"@type":"FAQPage"' in ld)
+    check("стаття: «Коротко» з трьома пунктами", g.locator(".s-article-short li").count() == 3)
+    check("стаття: бічна колонка зі змістом і пробним", g.locator(".s-article-toc.is-side a").count() >= 4 and g.locator(".s-article-trial .btn").is_visible())
+    g.locator(".s-article-toc.is-side a").first.click()
+    check("зміст веде до розділу", g.url.endswith("#rozdil-1"), g.url)
+    check("текст статті ширший за 760 px", g.locator(".s-article").evaluate("e => e.getBoundingClientRect().width") > 760)
+    g.locator(".s-article-trial .btn").click()
+    check("пробне з бічної колонки відкриває заявку", "Стаття:" in g.get_by_role("dialog").get_by_label("Додатково").input_value())
+    g.keyboard.press("Escape")
+    g.goto(BASE + "/faq"); g.wait_for_load_state("networkidle")
+    faq_box = g.locator(".s-faq").bounding_box(); vw = g.evaluate("innerWidth")
+    check("питання й відповіді по центру", abs((faq_box["x"] + faq_box["width"] / 2) - vw / 2) < 4, str(faq_box))
+    g.goto(BASE + "/blog/z-yakoho-viku-vchyty-prohramuvannia"); g.wait_for_load_state("networkidle")
     raw = gc.request.get(BASE + "/blog/scratch-chy-python-dlia-dytyny", max_redirects=0).text()
     check("стаття зібрана заздалегідь (текст у HTML)", "Scratch чи Python для дитини 10 років" in raw and "<table" in raw)
     check("sitemap містить статті", "/blog/chym-zainiaty-dytynu-za-kompiuterom" in gc.request.get(BASE + "/sitemap.xml").text())

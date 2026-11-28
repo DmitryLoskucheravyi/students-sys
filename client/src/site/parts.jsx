@@ -68,9 +68,9 @@ export function SectionHead({ title, to, more, children }) {
   );
 }
 
-export function PageHero({ title, lead, children }) {
+export function PageHero({ title, lead, children, center = false }) {
   return (
-    <section className="s-wrap s-page-hero">
+    <section className={`s-wrap s-page-hero ${center ? 'is-center' : ''}`}>
       <h1>{title}</h1>
       {lead && <p className="s-lead">{lead}</p>}
       {children}
