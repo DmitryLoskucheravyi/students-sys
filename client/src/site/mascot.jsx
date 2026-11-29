@@ -28,7 +28,7 @@ export function Book() {
     import('../book3d.js')
       .then(({ mountMascot }) => {
         if (!alive) return;
-        api = mountMascot(el, { still: calm });
+        api = mountMascot(el, { still: calm, mirrored: () => Boolean(el.closest('.is-left')) });
         setReady(true);
         if (calm) return;
         timer = setInterval(() => api.flip(), FACE_EVERY);

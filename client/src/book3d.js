@@ -508,9 +508,9 @@ const BLINK_MS = 130;
  * Поява як на заставці входу: закрита вилітає знизу зліва з обертом, розгортається, гортає три сторінки —
  * на останній зʼявляється обличчя. Далі ширяє (CSS) і кожним flip() перегортає сторінку: під нею вже намальований
  * наступний вираз, тож міміка міняється разом зі сторінкою, а не поверх неї. Очі час від часу кліпають.
- * Повертає { flip, destroy }. still: одразу розгорнута з обличчям, без руху.
+ * Повертає { flip, destroy }. still: одразу розгорнута з обличчям, без руху; mirrored(): чи віддзеркалена вона CSS (тоді погляд по x навпаки).
  */
-export function mountMascot(el, { still = false } = {}) {
+export function mountMascot(el, { still = false, mirrored = () => false } = {}) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -686,7 +686,7 @@ export function mountMascot(el, { still = false } = {}) {
     const art = el.parentElement || el;
     const r = art.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
-    const dx = e.clientX - (r.left + r.width / 2);
+    const dx = (mirrored() ? -1 : 1) * (e.clientX - (r.left + r.width / 2));
     const dy = e.clientY - (r.top + 0.42 * r.height);
     const dist = Math.hypot(dx, dy) || 1;
     const reach = Math.min(1, dist / Math.max(r.height * 0.9, 120));

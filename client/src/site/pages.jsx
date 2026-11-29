@@ -2,21 +2,20 @@
  * Сторінки сайту. Частини — у parts.jsx (картки, слайдер, заклик), перший екран — hero.jsx,
  * секції «як навчаємо» — features.jsx, чисті розрахунки — logic.js.
  */
-import { Decor, DECOR } from './decor.jsx';
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { CourseIcon, themeClass } from '../courseLook.jsx';
 import { Button } from '../ui.jsx';
 import { IconDown, IconPeople, IconPhone, IconRight, IconTick, IconUser } from '../icons.jsx';
 import { FEATURES, FORMAT, HERO, PAGES, STEPS } from './content.js';
-import { telHref, useBoot, useLead, useSite } from './ctx.js';
+import { telHref, useLead, useSite } from './ctx.js';
 import { FeatureArt } from './features.jsx';
 import { Bits, HeroArt, TrialPeek } from './hero.jsx';
 import { CourseList, DirectionSlider } from './direction.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
 import { directionMeta, subtopicsWord } from './logic.js';
 import { Reveal } from './motion.jsx';
+import { COURSE_MARK, Decor, DECOR } from './decor.jsx';
 import { Atom, CodeXml, Compass, Gamepad2, Keyboard, Puzzle, Rocket, Search, Server, Sparkles, SquareTerminal } from 'lucide-react';
 import { ArticleCard } from './blog.jsx';
 import { ARTICLES } from './articles.js';
@@ -24,12 +23,12 @@ import {
   CourseDemo, CoursePath, CourseTimeline, CourseTrio, CourseWords, CourseWorries, FirstLast, FitQuiz, LessonFlow, PriceCalc,
 } from './courseBlocks.jsx';
 import {
-  SCHOOL, coursesMeta, courseDescription, courseMeta, directionSlug, faqItems, faqMeta, findDirection, homeMeta,
+  SCHOOL, coursesMeta, courseDescription, courseMeta, faqItems, faqMeta, findDirection, homeMeta,
   notFoundMeta, priceFacts, pricesMeta, privacyMeta, projectsMeta, reviewsMeta,
 } from './seo.js';
 import {
-  CourseCard, CtaBand, GiftCard, HomePlans, TrialBlock, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
-  SectionHead, SiteData, SliderSection, siteImage, useSeo,
+  CtaBand, GiftCard, HomePlans, TrialBlock, LoadError, Loading, PageHero, PlanTicket, ProjectCard, ReviewCard,
+  SectionHead, SiteData, SliderSection, useSeo,
 } from './parts.jsx';
 
 /* ───────── Головна ───────── */
@@ -342,9 +341,6 @@ export function CoursePage() {
   return <CourseView course={{ ...found, reviews: (data?.reviews ?? []).filter((r) => r.direction === found.id) }} />;
 }
 
-/** Іконка курсу на тлі шапки: своя для кожного курсу. */
-const HERO_ICON = { pc: Keyboard, scratch: Puzzle, ai: Sparkles, python: SquareTerminal, frontend: CodeXml, 'frontend-pro': Atom, backend: Server };
-
 /** Короткий опис у шапці: перше речення опису курсу. Повний — у description сторінки. */
 const heroText = (course) => (course.summary ? course.summary.split(/(?<=[.!?])\s/)[0] : courseDescription(course));
 
@@ -379,7 +375,7 @@ function CourseView({ course }) {
             {meta && <ul className="s-course-hero-meta">{meta.split(', ').map((m) => <li key={m}>{m}</li>)}</ul>}
           </div>
         </div>
-        <span className="s-course-hero-mark" aria-hidden="true">{(() => { const Icon = HERO_ICON[course.id]; return Icon ? <Icon size={340} absoluteStrokeWidth strokeWidth={3} /> : <CourseIcon course={course} size={320} />; })()}</span>
+        <span className="s-course-hero-mark" aria-hidden="true">{(() => { const Icon = COURSE_MARK[course.id]; return Icon ? <Icon size={340} absoluteStrokeWidth strokeWidth={3} /> : <CourseIcon course={course} size={320} />; })()}</span>
       </section>
 
       {/* Кольори курсу (як на його картці) для блоків сторінки: courseBlocks.jsx, стилі .cx у site.css */}

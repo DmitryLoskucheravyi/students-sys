@@ -5,11 +5,14 @@
  * Розташування — класи d1…d8 (site.css, «Прикраса на тлі»).
  */
 import {
-  Award, BookOpenCheck, Braces, CalendarCheck, CalendarDays, ClipboardCheck, Clock, CodeXml, Coins, Compass, Cpu, Feather, Flag,
+  Atom, Award, BookOpenCheck, Braces, CalendarCheck, CalendarDays, ClipboardCheck, Clock, CodeXml, Coins, Compass, Cpu, Feather, Flag,
   Gift, GraduationCap, HandHeart, Heart, Keyboard, Lightbulb, ListChecks, Map, MessageCircleHeart, MessagesSquare, Milestone,
   MonitorPlay, MousePointer2, NotebookPen, PencilLine, PiggyBank, Puzzle, Rocket, Route, ShieldCheck, Signpost, Smile, Sparkles,
-  SquareTerminal, Star, Sun, Target, Timer, Trophy, Wallet, Zap,
+  Server, SquareTerminal, Star, Sun, Target, Timer, Trophy, Wallet, Zap,
 } from 'lucide-react';
+
+/** Знак кожного курсу: великий у першому екрані курсу й на картці фінального проєкту */
+export const COURSE_MARK = { pc: Keyboard, scratch: Puzzle, ai: Sparkles, python: SquareTerminal, frontend: CodeXml, 'frontend-pro': Atom, backend: Server };
 
 /** Набори для секцій: різні, за змістом секції */
 export const DECOR = {

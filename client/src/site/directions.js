@@ -144,7 +144,7 @@ export const SITE_DIRECTIONS = [
     chips: [['lightbulb', 'Як працює ШІ'], ['image', 'Картинки']],
     result: { kind: 'project', label: 'мультфільм' },
     ctaLabel: CTA,
-    look: { bg: '#FDE6EF', accent: '#B8336A', ink: '#2B1622', muted: '#4A3A44', onAccent: '#fff' },
+    look: { bg: '#FFEEDC', accent: '#D9480F', ink: '#2B1A0E', muted: '#5A4535', onAccent: '#fff' },
     scene: 'blob',
     mascotFace: 'smile',
     icon: 'ai',

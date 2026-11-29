@@ -936,9 +936,6 @@
 .s-chapter-art.is-open { display: block; min-height: 0; padding: 0; border-radius: 0; background: none; overflow: visible; }
 .s-chapter-art.is-open::before, .s-chapter-art.is-open::after { display: none; }
 
-
-
-
 /*
  * Поява підкладки з картками на телефоні — у кожної секції своя.
  * Сітка фону — окремий шар, маска поступово відкриває клітинки; стопка карток виїжджає по-різному.
@@ -1175,10 +1172,14 @@
 .cx-repeat ol { display: grid; gap: 4px; margin: 8px 0 0 12px; padding: 8px; border-radius: 8px; background: rgb(255 255 255 / 0.25); list-style: none; }
 .cx-empty { padding: 8px; color: #fff; font-size: 14px; }
 .cx-stage { flex: 1; width: 100%; min-height: 220px; background: linear-gradient(#e9f4ff, #fff); }
-.cx-trail { fill: none; stroke: #4c97ff; stroke-width: 3; stroke-dasharray: 4 6; stroke-linecap: round; }
-.cx-cat { transition: transform 0.38s ease; }
-.cx-cat > g:first-child { transition: transform 0.25s ease; }
-.cx-cat.is-jump > g:first-child { transform: translateY(-18px); }
+.cx-stage-floor { fill: #d9ecd2; }
+.cx-trail { fill: none; stroke: #4c97ff; stroke-width: 3; stroke-dasharray: 4 6; stroke-linecap: round; stroke-linejoin: round; }
+.cx-say rect, .cx-say path { fill: #fff; stroke: #1d1733; stroke-width: 1.5; stroke-linejoin: round; }
+.cx-say path { stroke-width: 0; }
+.cx-say text { fill: #1d1733; font: 700 12px var(--display); }
+.cx-block:disabled { opacity: 0.55; cursor: default; }
+.cx-block.is-placed { transition: box-shadow 0.2s, transform 0.2s; }
+.cx-block.is-placed.is-active { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 0 0 3px #fff, 0 0 0 6px color-mix(in srgb, var(--b) 55%, #fff); transform: translateX(4px); }
 
 /* Промпти */
 .cx-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 12px; }
@@ -1203,10 +1204,8 @@
 .cx-typing-text .is-cur { box-shadow: inset 0 -3px 0 var(--cx-a); }
 .cx-typing-input { width: 100%; padding: 12px 14px; border: 2px solid transparent; border-radius: 14px; background: #fff; font: 18px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: none; }
 .cx-typing-input:focus { outline: none; border-color: var(--cx-a); }
-.cx-typing-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .cx-timer b { font: 800 30px/1 var(--display); letter-spacing: -0.04em; }
 .cx-score b { font: 800 24px/1 var(--display); color: var(--cx-t); }
-.cx-typing-bar .btn { margin-left: auto; }
 
 /* Запит до API */
 .cx-api { display: grid; gap: 10px; padding: 14px; }
@@ -1232,60 +1231,19 @@
   .cx-timeline li > p:last-child { grid-column: 1; }
 }
 
-/* Калькулятор */
-.cx-calc { display: grid; gap: 16px; padding: 18px; border-radius: 22px; background: var(--cx-s); }
-.cx-calc-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; padding: 0; border: 0; }
-.cx-calc-pick legend { margin-bottom: 8px; font: 700 16px/1.3 var(--display); }
-.cx-calc-pick label { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; font: 800 22px/1 var(--display); cursor: pointer; }
-.cx-calc-pick label.is-on { background: var(--cx-a); color: var(--cx-o); }
-.cx-calc-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.cx-calc-pick label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.cx-calc-out { display: grid; gap: 10px; margin: 0; }
-.cx-calc-out > div { padding: 14px 16px; border-radius: 16px; background: #fff; }
-.cx-calc-out dt { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.cx-calc-out dd { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.cx-calc-out dd b { display: block; color: var(--ink); font: 800 24px/1.15 var(--display); letter-spacing: -0.03em; }
-@media (min-width: 900px) { .cx-calc { grid-template-columns: auto 1fr; align-items: center; gap: 28px; padding: 26px; } .cx-calc-out { grid-template-columns: repeat(3, 1fr); } }
-
 /* Як проходить заняття */
-.cx-flow { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.cx-flow li { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; padding: 16px; border-radius: 18px; background: var(--wash); }
-.cx-flow-n { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--cx-a); color: var(--cx-o); font: 800 17px/1 var(--display); }
-.cx-flow h3 { font: 700 17px/1.25 var(--display); letter-spacing: -0.02em; }
-.cx-flow p { color: var(--muted); font-size: 15px; line-height: 1.45; }
 .cx-today { margin-top: 14px; padding: 14px 16px; border: 2px dashed color-mix(in srgb, var(--cx-a) 45%, transparent); border-radius: 16px; font-size: 16px; line-height: 1.5; }
 
-/* Перше й останнє */
-.cx-fl { position: relative; display: grid; gap: 12px; }
-.cx-fl figure { margin: 0; padding: 16px; border-radius: 20px; background: var(--wash); }
-.cx-fl figure.is-last { background: var(--cx-a); color: var(--cx-o); }
-.cx-fl figcaption { font: 800 13px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
-.cx-fl pre { margin: 10px 0 0; font: 15px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cx-fl figure.is-last pre { font: 700 18px/1.4 var(--display); letter-spacing: -0.02em; }
-.cx-fl-arrow { display: none; }
-@media (min-width: 900px) {
-  .cx-fl { grid-template-columns: 1fr 1fr; gap: 48px; }
-  .cx-fl-arrow { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--ink); color: #fff; }
-}
-
 /* Тест, домашнє, звіт */
-.cx-trio { display: grid; gap: 12px; }
-@media (min-width: 900px) { .cx-trio { grid-template-columns: 1.2fr 1fr 1fr; } }
-.cx-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; background: var(--wash); }
-.cx-card.is-report { background: var(--cx-s); }
 .cx-card-tag { align-self: flex-start; padding: 6px 10px; border-radius: 99px; background: #fff; font: 800 12px/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.cx-card h3 { font: 700 18px/1.3 var(--display); letter-spacing: -0.02em; }
 .cx-card-text { font-size: 16px; line-height: 1.5; }
-.cx-card-foot { margin-top: auto; color: var(--muted); font-size: 13.5px; }
 .cx-options { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cx-options button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 600 15px/1.3 var(--body); text-align: left; cursor: pointer; }
 .cx-options button:disabled { cursor: default; }
 .cx-options button.is-right { border-color: #1e8a4c; background: #e6f6ec; }
 .cx-options button.is-wrong { border-color: #d9483b; background: #fdecea; }
-.cx-feedback { font-weight: 700; }
 
 /* Чи підійде курс */
-.cx-quiz { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: var(--cx-s); }
 .cx-q { margin: 0; padding: 0; border: 0; }
 .cx-q legend { margin-bottom: 8px; font: 700 16px/1.3 var(--display); }
 .cx-q > div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1311,9 +1269,6 @@
 .cx-worries p { margin-top: 8px; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
 
 /* Де курс на шляху */
-.cx-path { position: relative; isolation: isolate; }
-.cx-road { display: none; }
-.cx-path ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .cx-node-in { display: grid; align-content: start; gap: 4px; height: 100%; padding: 16px; border-radius: 20px; background: var(--wash); color: var(--ink); text-decoration: none; }
 a.cx-node-in:hover { background: var(--cx-s); }
 .cx-node small { color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -1324,13 +1279,8 @@ a.cx-node-in:hover { background: var(--cx-s); }
 .cx-node.is-none .cx-node-in { border: 2px dashed var(--line); background: var(--paper, #fff); }
 .cx-path-cta { margin-top: 14px; font-size: 16px; line-height: 1.5; }
 .cx-link { padding: 0; border: 0; background: none; color: var(--red); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (min-width: 900px) {
-  .cx-path ol { grid-template-columns: 1fr 1.15fr 1fr; gap: 22px; }
-  .cx-road { position: absolute; z-index: -1; display: block; left: 8%; top: 50%; width: 84%; height: 60px; margin-top: -30px; }
-  .cx-road path { fill: none; stroke: var(--road-bed); stroke-width: 18; stroke-linecap: round; }
-  .cx-road .cx-road-dash { stroke: #fff; stroke-width: 2; stroke-dasharray: 8 10; }
-}
-@media (prefers-reduced-motion: reduce) { .cx-cat, .cx-cat > g, .cx-msg { transition: none; animation: none; } .cx-live::before { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .cx-block.is-placed, .cx-msg { transition: none; animation: none; } .cx-live::before { animation: none; } }
 
 /* ───────── Статті для батьків ───────── */
 /* Картки статей по центру: на телефоні одна під одною на всю ширину, ширше — рівні колонки, без порожнього місця збоку */
@@ -1388,28 +1338,20 @@ a.cx-node-in:hover { background: var(--cx-s); }
 .cx.is-tint { --band: color-mix(in srgb, var(--cx-a) 22%, #fff); }
 .cx.is-dark { --band: var(--dark); color: var(--on-dark); }
 .cx.is-dark .cx-kicker { color: color-mix(in srgb, var(--cx-a) 55%, #fff); }
-.cx.is-soft .cx-card, .cx.is-soft .cx-quiz { background: #fff; }
-.cx.is-soft .cx-card.is-report { background: var(--cx-a); color: var(--cx-o); }
-.cx.is-soft .cx-card.is-report .cx-card-tag { color: var(--ink); }
 .cx.is-tint .cx-demo { background: transparent; padding: 0; }
 
 /* Кольорові картки: слова й страхи */
-.cx-words li.is-c0, .cx-worries .is-c0 { background: #ffe1d2; }
+.cx-words li.is-c0, .cx-worries .is-c0 { background: #d4f1ee; }
 .cx-words li.is-c1, .cx-worries .is-c1 { background: #dff1e4; }
 .cx-words li.is-c2, .cx-worries .is-c2 { background: #e6defc; }
 .cx-words li.is-c3, .cx-worries .is-c3 { background: #fff0b8; }
 .cx-words li.is-c4, .cx-worries .is-c4 { background: #d9ecfb; }
-.cx-words li.is-c5, .cx-worries .is-c5 { background: #fbdbe7; }
+.cx-words li.is-c5, .cx-worries .is-c5 { background: #e4f3d2; }
 .cx-words li b { color: var(--ink); }
 .cx-words li span, .cx-worries article p { color: color-mix(in srgb, var(--ink) 72%, transparent); }
 .cx-worries article { color: var(--ink); }
 
 /* Як проходить заняття: текстом, між кроками стрілка вниз; кроки виринають під час гортання */
-.cx-flow { display: block; max-width: 640px; margin: 0 auto; padding: 0; list-style: none; }
-.cx-flow li { display: block; padding: 0; border-radius: 0; background: none; text-align: center; }
-.cx-flow h3 { display: flex; align-items: center; justify-content: center; gap: 12px; font: 800 clamp(22px, 5vw, 30px)/1.15 var(--display); letter-spacing: -0.03em; }
-.cx-flow-n { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--cx-a); color: var(--cx-o); font: 800 17px/1 var(--display); margin: 0; }
-.cx-flow p { margin-top: 8px; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .cx-flow-arrow { display: grid; place-items: center; margin: 14px auto 16px; color: var(--cx-t); animation: cx-bob 1.6s ease-in-out infinite; }
 @keyframes cx-bob { 50% { transform: translateY(6px); } }
 .cx-today { max-width: 640px; margin: 22px auto 0; text-align: center; background: #fff; }
@@ -1423,11 +1365,9 @@ a.cx-node-in:hover { background: var(--cx-s); }
 /* «Як проходить заняття»: насичений темний колір курсу й розкидані іконки на тлі */
 .cx.is-deep { --band: color-mix(in srgb, var(--cx-a) 72%, #0d0a14); position: relative; color: #fff; }
 .cx.is-deep .cx-kicker { color: color-mix(in srgb, var(--cx-a) 35%, #fff); }
-.cx.is-deep .cx-flow p { color: rgb(255 255 255 / 0.8); }
-.cx.is-deep .cx-flow-n { background: #fff; color: color-mix(in srgb, var(--cx-a) 70%, #0d0a14); }
 .cx.is-deep .cx-flow-arrow { color: #fff; opacity: 0.85; }
 .cx.is-deep .cx-today { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.35); color: #fff; }
-.cx.is-deep .cx-head, .cx.is-deep .cx-flow, .cx.is-deep .cx-today { position: relative; z-index: 1; }
+.cx.is-deep .cx-head, .cx.is-deep .cx-today { position: relative; z-index: 1; }
 .cx-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; color: #fff; }
 .cx-decor > span { position: absolute; display: block; width: 64px; height: 64px; }
 .cx-decor svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1646,29 +1586,28 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
 
 /* ───── Тест, домашнє, звіт: плитки різного розміру ───── */
 .cx-trio2 { display: grid; gap: 14px; }
-.cx-trio2 > article { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 24px; background: #fff; }
+.cx-trio2 article { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 24px; background: #fff; }
 .cx-trio2-test h3 { font: 800 clamp(22px, 5vw, 32px)/1.15 var(--display); letter-spacing: -0.03em; }
 .cx-trio2-test .cx-options button { min-height: 54px; font-size: 16px; justify-content: flex-start; gap: 12px; }
 .cx-opt-letter { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--wash); font: 800 14px/1 var(--display); }
 .cx-trio2-test .cx-options button svg { margin-left: auto; }
 .cx-trio2-hint { margin-top: auto; color: var(--muted); font-size: 14px; }
 /* Домашнє — як сторінка зошита */
-.cx-trio2 .cx-trio2-hw { border-left: 6px solid color-mix(in srgb, var(--cx-a) 60%, #ff6b6b); }
+.cx-trio2 .cx-trio2-hw { border-left: 6px solid color-mix(in srgb, var(--cx-a) 60%, #f59f00); }
 /* Лінії зошита — під самим текстом, рівно по рядках */
-.cx-trio2-hw .cx-card-text { flex: 1; font-size: 18px; line-height: 32px; background: repeating-linear-gradient(transparent 0 31px, color-mix(in srgb, var(--cx-a) 25%, transparent) 31px 32px); }
+.cx-trio2-hw .cx-card-text { font-size: 18px; line-height: 32px; background: repeating-linear-gradient(transparent 0 31px, color-mix(in srgb, var(--cx-a) 25%, transparent) 31px 32px); }
 /* Звіт — як повідомлення в кабінеті */
 .cx-trio2 .cx-trio2-report { background: var(--cx-a); color: var(--cx-o); }
 .cx-trio2-report .cx-card-tag { color: var(--ink); }
 .cx-trio2-bubble { position: relative; padding: 16px 18px; border-radius: 18px 18px 18px 6px; background: rgb(255 255 255 / 0.95); color: var(--ink); font-size: 17px; line-height: 1.5; }
-.cx-trio2-from { font-size: 13.5px; opacity: 0.8; }
 @media (min-width: 900px) {
-  .cx-trio2 { grid-template-columns: 1.3fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px; }
-  .cx-trio2-test { grid-row: span 2; padding: 34px !important; }
+  .cx-trio2 { grid-template-columns: 1.3fr 1fr; gap: 18px; }
+  .cx-trio2-test { padding: 34px !important; }
   .cx-trio2-test .cx-options { gap: 10px; }
   .cx-trio2-test .cx-options button { min-height: 64px; font-size: 18px; }
-  .cx-trio2 > article { padding: 28px; }
+  .cx-trio2 article { padding: 28px; }
   .cx-trio2-hw { transform: rotate(0.8deg); }
-  .cx-trio2-bubble { font-size: 20px; }
+  .cx-trio2-bubble { font-size: 18px; }
 }
 
 /* ───── Калькулятор: обрати 1, 2 чи 3 — тиждень, ціна, абонемент, місяці курсу ───── */
@@ -1793,7 +1732,7 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
   .cx-path2 { display: grid; align-items: center; min-height: 360px; }
   .cx-path2-road.is-v { display: none; }
   .cx-path2-road.is-h { display: block; inset: 0; width: 100%; height: 100%; }
-  .cx-path2 ol { grid-template-columns: 1fr 1.3fr 1fr; gap: 40px; padding: 0; align-items: center; }
+  .cx-path2 ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); padding: 0; align-items: center; }
   .cx-path2 .cx-node:nth-child(1) { margin-top: 120px; }
   .cx-path2 .cx-node:nth-child(2) { margin: -40px 0 0; }
   .cx-path2 .cx-node:nth-child(3) { margin-top: 140px; }
@@ -1877,3 +1816,37 @@ h3 .cx-icode { padding: 0.06em 0.28em; }
   .cx-stickers li b { font-size: clamp(24px, 2.3vw, 34px); }
   .cx-fl2-last p { font-size: clamp(28px, 3vw, 44px); }
 }
+
+/* Спробуй сам: слово-код у заголовку; редактор і результат вужчі, по центру */
+.cx-head h2 .cx-icode { padding: 0.02em 0.22em; border-radius: 0.2em; background: var(--cx-a); color: var(--cx-o); font-size: 0.82em; }
+@media (min-width: 900px) { .cx-demo-sec.is-python :is(.cx-head, .cx-split) { width: min(100%, 1040px); margin-inline: auto; } }
+
+/* Тест, домашнє, звіт: праворуч дві компактні картки по центру висоти; тест — питання по одному */
+.cx-trio2-side { display: grid; gap: 14px; align-content: center; }
+.cx-quiz-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cx-quiz-dots li { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--cx-a) 16%, transparent); transition: background-color 0.3s; }
+.cx-quiz-dots li.is-done { background: color-mix(in srgb, var(--cx-a) 55%, transparent); }
+.cx-quiz-dots li.is-now { background: var(--cx-a); }
+.cx-quiz-q, .cx-trio2-test .cx-options { animation: cx-quiz-in 0.35s cubic-bezier(.2,.8,.2,1); }
+@keyframes cx-quiz-in { from { opacity: 0; transform: translateX(18px); } }
+.cx-quiz-end { display: grid; justify-items: start; align-content: center; gap: 12px; flex: 1; animation: cx-quiz-in 0.35s cubic-bezier(.2,.8,.2,1); }
+.cx-quiz-end b { font: 800 clamp(44px, 9vw, 72px)/1 var(--display); letter-spacing: -0.05em; color: var(--cx-a); }
+.cx-quiz-end p { font-size: 18px; line-height: 1.45; }
+@media (min-width: 900px) { .cx-trio2-side { gap: 18px; } }
+@media (prefers-reduced-motion: reduce) { .cx-quiz-q, .cx-trio2-test .cx-options, .cx-quiz-end { animation: none; } }
+
+/* Шлях курсу «з нуля»: він перший, далі наступний курс і фініш */
+@media (min-width: 900px) {
+  .cx-path2 ol.is-start { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .cx-path2 ol.is-start .cx-node:nth-child(1) { margin: 80px 0 0; }
+  .cx-path2 ol.is-start .cx-node:nth-child(2) { margin: -60px 0 0; }
+  .cx-path2 ol.is-start .cx-node:nth-child(3) { margin: 140px 0 0; }
+}
+
+/* Фінальний проєкт: знак курсу вгорі заповнює порожнє місце картки */
+.cx-fl2-last { grid-template-rows: 1fr auto auto; }
+.cx-fl2-art { position: relative; align-self: start; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 26px; background: rgb(255 255 255 / 0.16); }
+.cx-fl2-art::after { content: ''; position: absolute; inset: -10px; border: 2px dashed currentColor; border-radius: 32px; opacity: 0.3; }
+.cx-fl2-art svg { width: 48px; height: 48px; }
+@media (min-width: 900px) { .cx-fl2-art { width: 120px; height: 120px; border-radius: 34px; } .cx-fl2-art::after { border-radius: 42px; } .cx-fl2-art svg { width: 64px; height: 64px; } }
+.cx-cat-dir path { fill: none; stroke: #4c97ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

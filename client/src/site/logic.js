@@ -16,8 +16,9 @@ export function initials(name) {
 }
 
 /** Клас кольору квитка абонемента; невідомий колір — фірмовий червоний. */
-const TICKET_COLORS = ['red', 'orange', 'amber', 'green', 'teal', 'blue', 'violet', 'pink', 'ink'];
-export const ticketClass = (color) => `tk-${TICKET_COLORS.includes(color) ? color : 'red'}`;
+const TICKET_COLORS = ['red', 'orange', 'amber', 'green', 'teal', 'blue', 'violet', 'ink'];
+/** На сайті рожевого немає: рожевий квиток показуємо фіолетовим */
+export const ticketClass = (color) => `tk-${color === 'pink' ? 'violet' : TICKET_COLORS.includes(color) ? color : 'red'}`;
 
 /** Підпис під назвою напрямку: скільки курсів (якщо їх кілька) і скільки тем загалом. */
 /** Під заголовком сторінки курсу: кількість курсів і тем, тривалість (≈ занять, ≈ місяців). */

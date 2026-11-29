@@ -138,12 +138,12 @@ export default function BookMascot({ face = 'kid', look = 0, ...props }) {
           <RoundedBox args={[0.1, 0.96, 0.34]} radius={0.04} smoothness={2} position={[-0.32, 0, 0]}>
             <meshStandardMaterial color={MASCOT.spine} roughness={0.6} />
           </RoundedBox>
-          <mesh position={[0.02, 0.02, 0.175]}>
+          <mesh position={[0.02, 0.02, 0.175]} renderOrder={1}>
             <planeGeometry args={[0.52, 0.65]} />
-            <meshBasicMaterial ref={faceMat} map={tex.open} transparent toneMapped={false} />
+            <meshBasicMaterial ref={faceMat} map={tex.open} transparent depthWrite={false} toneMapped={false} />
           </mesh>
-          {/* очі окремим шаром трохи попереду обличчя — його й зсуваємо за курсором */}
-          <mesh ref={eyes} position={[0.02, 0.02, 0.177]}>
+          {/* очі окремим шаром поверх обличчя (renderOrder, без змагання глибин) — його й зсуваємо за курсором */}
+          <mesh ref={eyes} position={[0.02, 0.02, 0.178]} renderOrder={2}>
             <planeGeometry args={[0.52, 0.65]} />
             <meshBasicMaterial map={tex.eyes} transparent depthWrite={false} toneMapped={false} />
           </mesh>

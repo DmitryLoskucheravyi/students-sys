@@ -4,8 +4,9 @@
  * слова, страхи батьків, місце курсу на шляху. Дані — у courseExtras.js, програма — у directions.js.
  * Усе рендериться й на сервері (пререндер): інтерактив оживає лише в браузері, важкі речі вантажаться на клік.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Trophy } from 'lucide-react';
 import { money } from '../fmt.js';
 import { Button } from '../ui.jsx';
 import { IconDown, IconRight, IconTick } from '../icons.jsx';
@@ -15,7 +16,8 @@ import { directionPath } from './seo.js';
 import { useLead } from './ctx.js';
 import { Reveal } from './motion.jsx';
 import { useCursor } from './cursor.jsx';
-import { Decor, DECOR } from './decor.jsx';
+import { COURSE_MARK, Decor, DECOR } from './decor.jsx';
+import { BlocksDemo } from './scratchDemo.jsx';
 
 export const extrasOf = (d) => COURSE_EXTRAS[d.id] ?? null;
 
@@ -54,7 +56,7 @@ export function CourseDemo({ d }) {
   return (
     <section className={`s-wrap s-sec cx is-band is-tint cx-tall cx-demo-sec is-${demo.kind}`} aria-labelledby="cx-demo">
       <Decor icons={DECOR.demo} />
-      <div className="cx-head"><p className="cx-kicker">Спробуй сам</p><h2 id="cx-demo">{demo.title}</h2></div>
+      <div className="cx-head"><p className="cx-kicker">Спробуй сам</p><h2 id="cx-demo"><Rich text={demo.title} /></h2></div>
       <Demo demo={demo} />
     </section>
   );
@@ -142,112 +144,6 @@ function WebDemo({ demo }) {
       <div className="cx-pane is-out">
         <div className="cx-pane-bar"><span>Сайт</span><span className="cx-live">наживо</span></div>
         <iframe className="cx-frame" title="Результат коду" sandbox="" srcDoc={doc} />
-      </div>
-    </div>
-  );
-}
-
-/* Конструктор блоків у дусі Scratch: блоки додаються кліком, котик виконує програму на сцені. */
-const BLOCKS = [
-  { id: 'move', label: 'іти 40 кроків', color: '#4c97ff' },
-  { id: 'turn', label: 'поворот ↻ 90°', color: '#4c97ff' },
-  { id: 'say', label: 'сказати «Привіт!»', color: '#9966ff' },
-  { id: 'jump', label: 'стрибнути', color: '#ffab19' },
-];
-const START_PROGRAM = ['move', 'say', 'turn', 'move'];
-
-function BlocksDemo() {
-  const [prog, setProg] = useState(START_PROGRAM);
-  const [times, setTimes] = useState(2);
-  const [cat, setCat] = useState({ x: 160, y: 95, dir: 0, say: '', jump: false });
-  const [trail, setTrail] = useState([]);
-  const [running, setRunning] = useState(false);
-  const stop = useRef(false);
-  useEffect(() => () => { stop.current = true; }, []);
-
-  const run = async () => {
-    stop.current = false;
-    setRunning(true);
-    let s = { x: 160, y: 95, dir: 0, say: '', jump: false };
-    const path = [[s.x, s.y]];
-    setCat(s); setTrail([...path]);
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let k = 0; k < times && !stop.current; k++) {
-      for (const b of prog) {
-        if (stop.current) break;
-        if (b === 'move') {
-          const rad = (s.dir * Math.PI) / 180;
-          const wrap = (v, max) => ((v % max) + max) % max;
-          const nx = s.x + 40 * Math.round(Math.cos(rad));
-          const ny = s.y + 40 * Math.round(Math.sin(rad));
-          const out = nx < 0 || nx > 320 || ny < 0 || ny > 190;
-          s = { ...s, say: '', x: wrap(nx, 320), y: wrap(ny, 190) };
-          // Вийшов за край — зʼявляється з протилежного боку, слід починається заново
-          if (out) path.length = 0;
-          path.push([s.x, s.y]);
-        } else if (b === 'turn') s = { ...s, say: '', dir: (s.dir + 90) % 360 };
-        else if (b === 'say') s = { ...s, say: 'Привіт!' };
-        else if (b === 'jump') { setCat({ ...s, jump: true }); await wait(260); s = { ...s, jump: false }; }
-        setCat(s); setTrail([...path]);
-        await wait(420);
-      }
-    }
-    setRunning(false);
-  };
-
-  return (
-    <div className="cx-demo cx-split">
-      <div className="cx-pane cx-blocks">
-        <div className="cx-pane-bar"><span>Блоки</span><button type="button" className="cx-reset" onClick={() => setProg(START_PROGRAM)}>Скинути</button></div>
-        <div className="cx-palette" aria-label="Блоки, які можна додати">
-          {BLOCKS.map((b) => (
-            <button key={b.id} type="button" className="cx-block" style={{ '--b': b.color }} onClick={() => setProg((p) => (p.length < 10 ? [...p, b.id] : p))}>+ {b.label}</button>
-          ))}
-        </div>
-        <div className="cx-script" aria-label="Ваша програма">
-          <p className="cx-hat">коли натиснуто 🏁</p>
-          <div className="cx-repeat">
-            <p>повторити
-              <select aria-label="Скільки разів повторити" value={times} onChange={(e) => setTimes(Number(e.target.value))}>
-                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-              раз(и)
-            </p>
-            <ol>
-              {prog.map((id, i) => {
-                const b = BLOCKS.find((x) => x.id === id);
-                return (
-                  <li key={i} className="cx-block is-placed" style={{ '--b': b.color }}>
-                    {b.label}
-                    <button type="button" aria-label={`Прибрати блок «${b.label}»`} onClick={() => setProg((p) => p.filter((_, k) => k !== i))}>×</button>
-                  </li>
-                );
-              })}
-              {!prog.length && <li className="cx-empty">Додайте блоки зверху</li>}
-            </ol>
-          </div>
-        </div>
-      </div>
-      <div className="cx-pane is-out">
-        <div className="cx-pane-bar"><span>Сцена</span><Button small onClick={run} busy={running}>Запустити 🏁</Button></div>
-        <svg className="cx-stage" viewBox="0 0 320 190" role="img" aria-label="Сцена з котиком">
-          <polyline points={trail.map((p) => p.join(',')).join(' ')} className="cx-trail" />
-          <g className={`cx-cat ${cat.jump ? 'is-jump' : ''}`} style={{ transform: `translate(${cat.x}px, ${cat.y}px)` }}>
-            <g style={{ transform: `rotate(${cat.dir}deg)` }}>
-              <ellipse cx="0" cy="0" rx="15" ry="11" fill="#ffab19" stroke="#c77f00" strokeWidth="2" />
-              <path d="M-9 -7 L-12 -17 L-3 -10 Z M9 -7 L12 -17 L3 -10 Z" fill="#ffab19" stroke="#c77f00" strokeWidth="2" strokeLinejoin="round" />
-              <circle cx="-5" cy="-2" r="2" fill="#2a1b3d" /><circle cx="5" cy="-2" r="2" fill="#2a1b3d" />
-              <path d="M-3 4 Q0 7 3 4" fill="none" stroke="#2a1b3d" strokeWidth="1.6" strokeLinecap="round" />
-              <path d="M15 0 l7 -3" stroke="#2a1b3d" strokeWidth="2" strokeLinecap="round" />
-            </g>
-            {cat.say && (
-              <g transform="translate(10 -40)">
-                <rect x="0" y="0" width="64" height="24" rx="10" fill="#fff" stroke="#2a1b3d" strokeWidth="1.5" />
-                <text x="32" y="16" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2a1b3d">{cat.say}</text>
-              </g>
-            )}
-          </g>
-        </svg>
       </div>
     </div>
   );
@@ -569,6 +465,7 @@ export function LessonFlow({ d }) {
 export function FirstLast({ d }) {
   const fl = extrasOf(d)?.firstLast;
   if (!fl) return null;
+  const Mark = COURSE_MARK[d.id] ?? Trophy;
   return (
     <section className="s-wrap s-sec cx cx-tall">
       <Head kicker="Прогрес" title="Перше заняття і останнє" />
@@ -584,6 +481,7 @@ export function FirstLast({ d }) {
           <svg className="is-h" viewBox="0 0 140 40"><path d="M4 20 C 40 4, 90 36, 126 20" /><path d="M116 10 L130 20 L116 30" /></svg>
         </div>
         <figure className="cx-fl2-last">
+          <span className="cx-fl2-art" aria-hidden="true"><Mark absoluteStrokeWidth strokeWidth={2.5} /></span>
           <figcaption>{fl.last.label}</figcaption>
           <p>{fl.last.code}</p>
           <span className="cx-fl2-badge" aria-hidden="true"><IconTick size={30} /></span>
@@ -595,43 +493,90 @@ export function FirstLast({ d }) {
 
 /* ───────── 6. Тест, домашнє, звіт ───────── */
 
+const QUIZ_NEXT_MS = 1100; // мс показуємо, правильна відповідь чи ні, і переходимо далі
+
+const shuffled = (list) => list.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
+/** Питання з перемішаними варіантами; right — індекс правильного вже серед перемішаних. */
+const shuffleQuestion = (t) => {
+  const order = shuffled(t.options.map((_, i) => i));
+  return { ...t, options: order.map((i) => t.options[i]), right: order.indexOf(t.right) };
+};
+
+/** Міні-тест: питання по одному у випадковому порядку, після відповіді сам переходить до наступного. */
+function MiniQuiz({ tests }) {
+  // Перший рендер — як у даних (збігається з HTML після пререндеру), перемішуємо вже в браузері
+  const [qs, setQs] = useState(tests);
+  const [at, setAt] = useState(0);
+  const [pick, setPick] = useState(null);
+  const [score, setScore] = useState(0);
+  const timer = useRef(0);
+  const restart = useCallback(() => {
+    clearTimeout(timer.current);
+    setQs(shuffled(tests).map(shuffleQuestion)); setAt(0); setPick(null); setScore(0);
+  }, [tests]);
+  useEffect(() => { restart(); return () => clearTimeout(timer.current); }, [restart]);
+  const done = at >= qs.length;
+  const q = qs[at];
+  const answer = (i) => {
+    if (pick != null) return;
+    setPick(i);
+    if (i === q.right) setScore((n) => n + 1);
+    timer.current = setTimeout(() => { setPick(null); setAt((n) => n + 1); }, QUIZ_NEXT_MS);
+  };
+  if (done) {
+    return (
+      <div className="cx-quiz-end" role="status">
+        <b>{score} з {qs.length}</b>
+        <p>{score === qs.length ? 'Ідеально! Ви готові до курсу.' : score >= qs.length - 2 ? 'Чудово! Решту пояснимо на заняттях.' : 'Нічого страшного: саме цьому й навчимо.'}</p>
+        <Button small onClick={restart}>Ще раз</Button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <ol className="cx-quiz-dots" aria-label={`Питання ${at + 1} з ${qs.length}`}>
+        {qs.map((_, i) => <li key={i} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} />)}
+      </ol>
+      <h3 key={`q${at}`} className="cx-quiz-q"><Rich text={q.q} /></h3>
+      <ul className="cx-options" key={`o${at}`}>
+        {q.options.map((o, i) => {
+          const state = pick == null ? '' : i === q.right ? 'is-right' : i === pick ? 'is-wrong' : '';
+          return (
+            <li key={o}>
+              <button type="button" className={state} aria-pressed={pick === i} onClick={() => answer(i)} disabled={pick != null}>
+                <span className="cx-opt-letter" aria-hidden="true">{'АБВГ'[i]}</span>{q.code ? <code className="cx-icode">{o}</code> : o}{state === 'is-right' && <IconTick size={18} />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="cx-trio2-hint" role="status">{pick == null ? `Питання ${at + 1} з ${qs.length}` : pick === q.right ? 'Правильно!' : 'Майже! Правильна відповідь позначена.'}</p>
+    </>
+  );
+}
+
 export function CourseTrio({ d }) {
   const t = extrasOf(d)?.trio;
-  const [pick, setPick] = useState(null);
   if (!t) return null;
   return (
     <section className="s-wrap s-sec cx is-band is-soft cx-tall">
       <Decor icons={DECOR.trio} />
-      <Head kicker="Зсередини" title="Тест, домашнє і звіт цього курсу" />
+      <Head kicker="Як це виглядає" title="Тест, домашнє і звіт цього курсу" />
       <div className="cx-trio2 cx-fill">
         <article className="cx-trio2-test">
           <p className="cx-card-tag">Тест після теми</p>
-          <h3><Rich text={t.test.q} /></h3>
-          <ul className="cx-options">
-            {t.test.options.map((o, i) => {
-              const state = pick == null ? '' : i === t.test.right ? 'is-right' : i === pick ? 'is-wrong' : '';
-              return (
-                <li key={o}>
-                  <button type="button" className={state} aria-pressed={pick === i} onClick={() => setPick(i)} disabled={pick != null}>
-                    <span className="cx-opt-letter" aria-hidden="true">{'АБВГ'[i]}</span>{t.test.code ? <code className="cx-icode">{o}</code> : o}{state === 'is-right' && <IconTick size={18} />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {pick != null
-            ? <p className="cx-feedback" role="status">{pick === t.test.right ? 'Правильно!' : 'Майже! Правильна відповідь позначена.'} <button type="button" className="cx-link" onClick={() => setPick(null)}>Ще раз</button></p>
-            : <p className="cx-trio2-hint">Спробуйте відповісти</p>}
+          <MiniQuiz tests={t.tests} />
         </article>
-        <article className="cx-trio2-hw">
-          <p className="cx-card-tag">Домашнє</p>
-          <p className="cx-card-text">{t.homework}</p>
-        </article>
-        <article className="cx-trio2-report">
-          <p className="cx-card-tag">Звіт батькам</p>
-          <p className="cx-trio2-bubble">«{t.report}»</p>
-          <p className="cx-trio2-from">Викладач, у кабінеті учня</p>
-        </article>
+        <div className="cx-trio2-side">
+          <article className="cx-trio2-hw">
+            <p className="cx-card-tag">Домашнє</p>
+            <p className="cx-card-text">{t.homework}</p>
+          </article>
+          <article className="cx-trio2-report">
+            <p className="cx-card-tag">Звіт батькам</p>
+            <p className="cx-trio2-bubble">«{t.report}»</p>
+          </article>
+        </div>
       </div>
     </section>
   );
@@ -652,6 +597,10 @@ const EXPERIENCE = [
 ];
 
 /** Найкращий курс за відповідями: вік, досвід, інтерес. Чиста функція (тести). */
+/** Явно не той вік для курсу: лише тоді радимо інший. В усіх інших випадках курс підходить. */
+const WRONG_AGE = { pc: ['15-18'], scratch: ['15-18'], 'frontend-pro': ['6-8'], backend: ['6-8'] };
+export const courseFits = (d, age) => !WRONG_AGE[d.id]?.includes(age);
+
 export function recommend({ age, exp, interest }, all = SITE_DIRECTIONS) {
   const [a, b] = AGE_GROUPS.find((g) => g.id === age)?.range ?? [0, 99];
   const mid = (a + b) / 2;
@@ -675,7 +624,8 @@ export function FitQuiz({ d }) {
   const [interest, setInterest] = useState(null);
   const answered = [age, exp, interest].filter(Boolean).length;
   const done = answered === 3;
-  const best = done ? recommend({ age, exp, interest }) : null;
+  const fits = courseFits(d, age);
+  const best = done && !fits ? recommend({ age, exp, interest }, SITE_DIRECTIONS.filter((x) => x.id !== d.id)) : null;
   const q = (n, title, list, value, set, name) => (
     <fieldset className="cx-q">
       <legend><span className="cx-q-n">{n}</span>{title}</legend>
@@ -698,11 +648,11 @@ export function FitQuiz({ d }) {
           {q(2, 'Чи програмувала раніше?', EXPERIENCE, exp, setExp, 'fit-exp')}
           {q(3, 'Що їй цікавіше?', INTERESTS, interest, setInterest, 'fit-int')}
         </div>
-        <div className={`cx-verdict cx-quiz2-out ${done ? (best.id === d.id ? 'is-yes' : 'is-other') : ''}`} aria-live="polite">
+        <div className={`cx-verdict cx-quiz2-out ${done ? (fits ? 'is-yes' : 'is-other') : ''}`} aria-live="polite">
           <ol className="cx-quiz2-dots" aria-label={`Відповідей: ${answered} з 3`}>{[0, 1, 2].map((k) => <li key={k} className={k < answered ? 'is-on' : ''} />)}</ol>
           {!done && <p className="cx-quiz2-wait"><b>?</b>Відповідайте на три питання, і ми підкажемо.</p>}
-          {done && best.id === d.id && <p className="is-yes"><b>Так, цей курс!</b> Він саме для такого віку й інтересів. Почніть із безкоштовного пробного заняття.</p>}
-          {done && best.id !== d.id && (
+          {done && fits && <p className="is-yes"><b>Так, курс підійде!</b> Викладач підлаштує темп і завдання під дитину. Почніть із безкоштовного пробного заняття.</p>}
+          {done && !fits && (
             <p className="is-other"><b>Радимо почати з курсу «{best.title}».</b> <Link to={directionPath(best, SITE_DIRECTIONS)}>Подивитись курс<IconRight size={16} /></Link></p>
           )}
         </div>
@@ -757,18 +707,21 @@ export function CourseWorries({ d }) {
 export function CoursePath({ d }) {
   const all = SITE_DIRECTIONS;
   const i = all.findIndex((x) => x.id === d.id);
-  const prev = all[i - 1];
+  // Курс «з нуля» — початок шляху: перед ним нічого не показуємо, а в кінці — фініш
+  const start = d.level === 'start';
+  const prev = start ? null : all[i - 1];
   const next = all[i + 1];
   const lead = useLead();
+  const steps = start ? [[d, 'now'], [next, 'next'], next && [null, 'end']] : [[prev, 'prev'], [d, 'now'], [next, 'next']];
   const node = (x, kind) => (x ? (
-    <li className={`cx-node is-${kind}`}>
+    <li key={kind} className={`cx-node is-${kind}`}>
       {kind === 'now'
         ? <span className="cx-node-in"><small>Цей курс</small><b>{x.title}</b><em>{x.ages[0]}–{x.ages[1]} років</em></span>
         : <Link to={directionPath(x, all)} className="cx-node-in"><small>{kind === 'prev' ? 'Перед ним' : 'Далі'}</small><b>{x.title}</b><em>{x.ages[0]}–{x.ages[1]} років</em></Link>}
     </li>
   ) : (
-    <li className={`cx-node is-${kind} is-none`}>
-      <span className="cx-node-in"><small>{kind === 'prev' ? 'Перед ним' : 'Далі'}</small><b>{kind === 'prev' ? 'Можна з нуля' : 'Свої проєкти й сертифікат'}</b></span>
+    <li key={kind} className={`cx-node is-${kind} is-none`}>
+      <span className="cx-node-in"><small>Фініш</small><b>Свої проєкти й сертифікат</b></span>
     </li>
   ));
   return (
@@ -784,7 +737,7 @@ export function CoursePath({ d }) {
           <path d="M30 0 C 30 120, 80 140, 75 300 S 25 480, 30 600" />
           <path className="is-dash" d="M30 0 C 30 120, 80 140, 75 300 S 25 480, 30 600" />
         </svg>
-        <ol>{node(prev, 'prev')}{node(d, 'now')}{node(next, 'next')}</ol>
+        <ol className={start ? 'is-start' : ''}>{steps.filter(Boolean).map(([x, kind]) => node(x, kind))}</ol>
       </div>
       {next && <p className="cx-path-cta">Після курсу «{d.title}» логічний наступний крок — «{next.title}». <button type="button" className="cx-link" onClick={() => lead(`Курс: ${d.title}`)}>Записатись на пробне</button></p>}
     </section>

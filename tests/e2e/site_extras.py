@@ -176,8 +176,10 @@ with sync_playwright() as pw:
     check("калькулятор: тиждень показує 3 дні занять", calc.locator(".cx-week li.is-on").count() == 3)
     calc.scroll_into_view_if_needed()
     week = lambda: ",".join(str(i) for i, li in enumerate(calc.locator(".cx-week li").all()) if "is-on" in (li.get_attribute("class") or ""))
-    w0 = week(); g.wait_for_timeout(4500); w1 = week()
-    check("калькулятор: дні занять міняються самі (раз на 2 с), їх так само 3", w0 != w1 and len(w1.split(",")) == 3, f"{w0} → {w1}")
+    seen = {week()}
+    for _ in range(10):
+        g.wait_for_timeout(500); seen.add(week())
+    check("калькулятор: дні занять міняються самі (раз на 2 с), їх так само 3", len(seen) > 1 and all(len(w.split(",")) == 3 for w in seen), str(seen))
 
     # Блоки з контентом курсу
     for sel, name in [(".cx-flow2 .cx-flow2-step", "5 кроків заняття"), (".cx-fl2 figure", "перше й останнє"), (".cx-words li", "слова"), (".cx-worries article", "страхи")]:
@@ -192,15 +194,21 @@ with sync_playwright() as pw:
     xs = g.locator(".cx-flow2-step").evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().left))")
     check("кроки заняття зигзагом (по черзі праворуч і ліворуч)", xs[0] > xs[1] and xs[2] > xs[1] and xs[2] > xs[3], str(xs))
     trio = g.locator(".cx-trio2")
+    check("тест: 5 питань", trio.locator(".cx-quiz-dots li").count() == 5)
+    first_q = trio.locator(".cx-quiz-q").inner_text()
     trio.locator(".cx-options button").nth(0).click()
-    check("тест: неправильна відповідь підсвічена, правильна показана", trio.locator(".is-wrong").count() == 1 and trio.locator(".is-right").count() == 1)
+    check("тест: після відповіді правильна підсвічена", trio.locator(".cx-options .is-right").count() == 1)
+    g.wait_for_timeout(1400)
+    check("тест: сам переходить до наступного питання", trio.locator(".cx-quiz-q").inner_text() != first_q and trio.locator(".cx-quiz-dots .is-done").count() == 1)
+    for _ in range(4):
+        trio.locator(".cx-options button").nth(0).click(); g.wait_for_timeout(1300)
+    check("тест: після 5 питань — результат", " з 5" in trio.locator(".cx-quiz-end").inner_text(), trio.inner_text()[:120])
+    check("звіт батькам без підпису «у кабінеті учня»", "у кабінеті учня" not in trio.inner_text())
 
-    # Опитувальник: малюк без досвіду, ігри → Scratch
+    # Опитувальник лояльний: Python підходить і малюку, інший курс радить лише за явно не той вік
     quiz = g.locator(".cx-quiz2")
     quiz.locator("label", has_text="6–8").click(); quiz.locator("label", has_text="Ні, ніколи").click(); quiz.locator("label", has_text="Ігри").click()
-    expect(quiz.locator(".cx-verdict")).to_contain_text("Scratch"); check("опитувальник радить Scratch для 6–8", True)
-    quiz.locator("label", has_text="12–14").click(); quiz.locator("label", has_text="Так, писав код").click()
-    check("опитувальник змінює пораду", "Scratch" not in quiz.locator(".cx-verdict").inner_text(), quiz.locator(".cx-verdict").inner_text())
+    expect(quiz.locator(".cx-verdict")).to_contain_text("курс підійде"); check("опитувальник: Python для 6–8 підходить", True)
 
     # Підтеми програми розгортаються поверх: висота секції не змінюється, клік поза панеллю закриває
     prog = g.locator(".s-program-wrap")
@@ -211,9 +219,9 @@ with sync_playwright() as pw:
     g.locator(".s-program-side").click()
     check("клік поза панеллю закриває підтеми", g.locator(".s-topics-box[open]").count() == 0)
 
-    # Шлях: попередній, цей, наступний
+    # Шлях курсу «з нуля»: він перший, далі наступний курс і фініш
     path_txt = g.locator(".cx-path2").inner_text()
-    check("шлях: ШІ → Python → Frontend", "ШІ з нуля" in path_txt and "Python з нуля" in path_txt and "Frontend з нуля" in path_txt, path_txt[:120])
+    check("шлях: Python → Frontend → фініш", "ШІ з нуля" not in path_txt and "Python з нуля" in path_txt and "Frontend з нуля" in path_txt and "фініш" in path_txt.lower(), path_txt[:120])
 
     # Демо інших курсів
     g.goto(BASE + "/courses/frontend"); g.wait_for_load_state("networkidle")
@@ -226,9 +234,22 @@ with sync_playwright() as pw:
     check("Scratch: блок додано", g.locator(".cx-repeat .cx-block").count() == 5)
     # Усі команди виконуються: поворот униз і крок униз змінюють положення (раніше крок упирався в край)
     g.locator(".cx-palette .cx-block", has_text="поворот").click(); g.locator(".cx-palette .cx-block", has_text="іти 40").click()
-    start = g.locator(".cx-cat").get_attribute("style")
+    start = g.locator(".cx-cat").get_attribute("transform")
     g.get_by_role("button", name="Запустити 🏁").click(); g.wait_for_timeout(1500)
-    check("Scratch: котик рухається", g.locator(".cx-cat").get_attribute("style") != start)
+    check("Scratch: котик рухається", g.locator(".cx-cat").get_attribute("transform") != start, f"{start}")
+    check("Scratch: виконуваний блок підсвічено", g.locator(".cx-repeat .cx-block.is-active").count() == 1)
+    g.get_by_role("button", name="Стоп ■").click()
+    check("Scratch: стоп повертає котика на старт", g.locator(".cx-cat").get_attribute("transform") == start)
+
+    g.goto(BASE + "/courses/scratch"); g.wait_for_load_state("networkidle")
+    quiz = g.locator(".cx-quiz2")
+    quiz.locator("label", has_text="15–18").click(); quiz.locator("label", has_text="Ні, ніколи").click(); quiz.locator("label", has_text="Ігри").click()
+    check("опитувальник: Scratch для 15–18 — радить інший курс", "Радимо почати" in quiz.locator(".cx-verdict").inner_text(), quiz.locator(".cx-verdict").inner_text())
+    check("Scratch: на шляху немає «до» — курс перший", g.locator(".cx-path2 li").first.evaluate("e => e.classList.contains('is-now')"))
+
+    for slug in ["kompiuterna-hramotnist", "scratch", "ai", "python", "frontend", "frontend-pro", "backend"]:
+        g.goto(BASE + f"/courses/{slug}"); g.wait_for_load_state("networkidle")
+        check(f"{slug}: рівно 5 слів", g.locator(".cx-words li").count() == 5, str(g.locator(".cx-words li").count()))
 
     g.goto(BASE + "/courses/ai"); g.wait_for_load_state("networkidle")
     g.get_by_role("tab", name="Як професіонал").click()
