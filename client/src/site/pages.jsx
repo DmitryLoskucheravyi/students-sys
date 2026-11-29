@@ -56,6 +56,7 @@ function Hero() {
     <section className="s-hero">
       <div className="s-wrap s-hero-in">
         <div className="s-hero-panel">
+          <Decor icons={DECOR.hero} />
           <Bits />
           <div className="s-hero-text">
             <p className="s-chips">{HERO.chips.map((c, k) => <span key={c} className="s-eyebrow">{c}{k < HERO.chips.length - 1 ? ' ' : ''}</span>)}</p>
@@ -124,7 +125,8 @@ function Story() {
   return (
     <div className="s-story">
       {FEATURES.map((f, i) => (f.icon === 'solo' ? <FormatChapter key={f.title} n={i + 1} /> : (
-        <section key={f.title} className={`s-wrap s-chapter ${f.align === 'right' ? 'is-right' : ''}`}>
+        <section key={f.title} className={`s-wrap s-chapter ${f.align === 'right' ? 'is-right' : ''} ${f.decor ? 'has-decor' : ''}`}>
+          {f.decor && <Decor icons={DECOR[f.decor]} />}
           <div className="s-chapter-text">
             <Reveal as="p" className="s-chapter-n">{String(i + 1).padStart(2, '0')}</Reveal>
             <Reveal as="h2" className="s-chapter-title"><Accented text={f.title} word={f.accent} /></Reveal>

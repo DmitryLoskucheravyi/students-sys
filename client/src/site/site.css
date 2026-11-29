@@ -45,11 +45,6 @@
   position: relative; overflow: clip; display: grid; gap: 8px; align-content: space-between; padding: 30px var(--gut) 104px; min-height: calc(100svh - var(--head));
   background: linear-gradient(160deg, var(--fill-light) 0%, var(--red-fill) 45%, var(--fill-deep) 100%); color: var(--on-red);
 }
-.s-hero-panel::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgb(255 255 255 / 0.1) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.1) 1px, transparent 1px);
-  background-size: 34px 34px; mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
-}
 .s-hero-text { position: relative; z-index: 2; display: grid; gap: 14px; animation: s-rise 0.6s var(--ease) both; }
 .s-chips { display: flex; font: inherit; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .s-eyebrow {
@@ -1850,3 +1845,10 @@ h3 .cx-icode { padding: 0.06em 0.28em; }
 .cx-fl2-art svg { width: 48px; height: 48px; }
 @media (min-width: 900px) { .cx-fl2-art { width: 120px; height: 120px; border-radius: 34px; } .cx-fl2-art::after { border-radius: 42px; } .cx-fl2-art svg { width: 64px; height: 64px; } }
 .cx-cat-dir path { fill: none; stroke: #4c97ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Головна: клітинки лише у «форматі» й «видно весь шлях»; герой і секції з decor — з іконками на тлі (decor.jsx) */
+.s-hero-panel > .cx-decor { color: var(--on-red); opacity: 0.14; }
+.s-chapter.has-decor { position: relative; overflow: clip; background-image: none; }
+.s-chapter.has-decor > .cx-decor { color: var(--ch-ink); opacity: 0.1; }
+.s-chapter.has-decor > :not(.cx-decor) { position: relative; z-index: 1; }
+@media (min-width: 900px) { .s-hero-panel > .cx-decor { opacity: 0.16; } .s-chapter.has-decor > .cx-decor { opacity: 0.12; } }

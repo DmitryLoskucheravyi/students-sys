@@ -5,10 +5,11 @@
  * Розташування — класи d1…d8 (site.css, «Прикраса на тлі»).
  */
 import {
-  Atom, Award, BookOpenCheck, Braces, CalendarCheck, CalendarDays, ClipboardCheck, Clock, CodeXml, Coins, Compass, Cpu, Feather, Flag,
-  Gift, GraduationCap, HandHeart, Heart, Keyboard, Lightbulb, ListChecks, Map, MessageCircleHeart, MessagesSquare, Milestone,
-  MonitorPlay, MousePointer2, NotebookPen, PencilLine, PiggyBank, Puzzle, Rocket, Route, ShieldCheck, Signpost, Smile, Sparkles,
-  Server, SquareTerminal, Star, Sun, Target, Timer, Trophy, Wallet, Zap,
+  Atom, Award, BookOpenCheck, Bot, Braces, Bug, CalendarCheck, CalendarDays, ClipboardCheck, Clock, CodeXml, Coins, Compass, Cpu,
+  Eraser, Feather, Flag, Gamepad2, Gift, GraduationCap, HandHeart, Heart, Keyboard, Lightbulb, ListChecks, Map,
+  MessageCircleHeart, MessagesSquare, Milestone, MonitorPlay, MousePointer2, NotebookPen, Palette, PencilLine, PiggyBank, Puzzle,
+  Rocket, RotateCcw, Route, Server, ShieldCheck, Signpost, Smile, Sparkles, Sprout, SquareTerminal, Star, Sun, Target, ThumbsUp,
+  Timer, Trophy, Wallet, WandSparkles, Zap,
 } from 'lucide-react';
 
 /** Знак кожного курсу: великий у першому екрані курсу й на картці фінального проєкту */
@@ -22,6 +23,9 @@ export const DECOR = {
   trio: [ListChecks, NotebookPen, MessageCircleHeart, Award, ClipboardCheck, Star],
   quiz: [Compass, Signpost, Sparkles, Puzzle, Target, Smile],
   worry: [ShieldCheck, Heart, HandHeart, Smile, Sun, Feather],
+  hero: [CodeXml, Gamepad2, Rocket, Bot, Puzzle, Palette, Keyboard, Sparkles],
+  easy: [Smile, Puzzle, Lightbulb, Zap, ThumbsUp, Gamepad2, WandSparkles, Star],
+  mistakes: [Bug, RotateCcw, Heart, ShieldCheck, Eraser, Sprout, Smile, Lightbulb],
   program: [Map, Flag, Milestone, BookOpenCheck, GraduationCap, Route, Star, Rocket],
 };
 
