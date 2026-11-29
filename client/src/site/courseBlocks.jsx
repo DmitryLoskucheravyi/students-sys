@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy } from 'lucide-react';
+import { Cat, Earth, Star, Trophy } from 'lucide-react';
 import { money } from '../fmt.js';
 import { Button } from '../ui.jsx';
 import { IconDown, IconRight, IconTick } from '../icons.jsx';
@@ -14,7 +14,7 @@ import { COURSE_EXTRAS, INTERESTS, LESSON_FLOW } from './courseExtras.js';
 import { SITE_DIRECTIONS, courseLength, lessonsLabel, monthsLabel } from './directions.js';
 import { directionPath } from './seo.js';
 import { useLead } from './ctx.js';
-import { Reveal } from './motion.jsx';
+import { Reveal, prefersCalm } from './motion.jsx';
 import { useCursor } from './cursor.jsx';
 import { COURSE_MARK, Decor, DECOR } from './decor.jsx';
 import { BlocksDemo } from './scratchDemo.jsx';
@@ -149,22 +149,74 @@ function WebDemo({ demo }) {
   );
 }
 
+const PROMPT_TYPE_MS = 28;
+const PROMPT_THINK_MS = 700;
+const PROMPT_SCORE = ['Розмито', 'Краще', 'Точно'];
+
+/** Промпт друкується по літері, ШІ «думає», і картинка з кожним рівнем отримує нові деталі. */
+function usePromptRun(text) {
+  const [shown, setShown] = useState(text.length);
+  const [ready, setReady] = useState(true);
+  const prev = useRef(text);
+  useEffect(() => {
+    if (prev.current === text) return undefined;
+    prev.current = text;
+    if (prefersCalm()) { setShown(text.length); setReady(true); return undefined; }
+    setShown(0); setReady(false);
+    let n = 0;
+    let think = 0;
+    const tick = setInterval(() => {
+      n += 1; setShown(n);
+      if (n >= text.length) { clearInterval(tick); think = setTimeout(() => setReady(true), PROMPT_THINK_MS); }
+    }, PROMPT_TYPE_MS);
+    return () => { clearInterval(tick); clearTimeout(think); };
+  }, [text]);
+  return { typed: text.slice(0, shown), typing: shown < text.length, ready };
+}
+
+function PromptArt({ level, ready }) {
+  return (
+    <div className={`cx-pr-art is-l${level} ${ready ? 'is-ready' : 'is-busy'}`} aria-hidden="true">
+      <span className="cx-pr-glow" />
+      <Earth className="cx-pr-earth" absoluteStrokeWidth strokeWidth={2} />
+      {[0, 1, 2, 3, 4].map((i) => <Star key={i} className={`cx-pr-star is-s${i}`} absoluteStrokeWidth strokeWidth={2} />)}
+      <span className="cx-pr-ground" />
+      <span className="cx-pr-cat"><Cat absoluteStrokeWidth strokeWidth={2} /><i className="cx-pr-helmet" /></span>
+      <span className="cx-pr-title">Мій космос</span>
+      <span className="cx-pr-dots"><i /><i /><i /></span>
+    </div>
+  );
+}
+
 function PromptDemo({ demo }) {
   const [k, setK] = useState(0);
   const p = demo.prompts[k];
+  const { typed, typing, ready } = usePromptRun(p.prompt);
+  const pct = Math.round(((k + 1) / demo.prompts.length) * 100);
   return (
-    <div className="cx-demo cx-prompt">
-      <div className="cx-tabs" role="tablist" aria-label="Варіанти промпту">
-        {demo.prompts.map((x, i) => (
-          <button key={x.label} type="button" role="tab" aria-selected={i === k} className={i === k ? 'is-on' : ''} onClick={() => setK(i)}>{x.label}</button>
-        ))}
+    <div className="cx-demo cx-prompt2">
+      <div className="cx-pr-side">
+        <div className="cx-pr-steps" role="tablist" aria-label="Варіанти промпту">
+          {demo.prompts.map((x, i) => (
+            <button key={x.label} type="button" role="tab" aria-selected={i === k} className={`cx-pr-step ${i === k ? 'is-on' : ''} ${i < k ? 'is-done' : ''}`} onClick={() => setK(i)}>
+              <span className="cx-pr-n">{i + 1}</span>
+              <span><b>{x.label}</b><small>{x.hint}</small></span>
+            </button>
+          ))}
+        </div>
+        <div className="cx-pr-input" role="tabpanel">
+          <small>Промпт</small>
+          <p>{typed}{typing && <i className="cx-pr-caret" aria-hidden="true" />}</p>
+          <button type="button" className="cx-pr-send" onClick={() => setK((k + 1) % demo.prompts.length)}>
+            {k < demo.prompts.length - 1 ? 'Додати деталей' : 'Ще раз'}<IconRight size={16} />
+          </button>
+        </div>
       </div>
-      <div className="cx-chat" role="tabpanel">
-        <p className="cx-msg is-me"><b>Промпт</b>{p.prompt}</p>
-        <p className="cx-msg is-ai" key={k}><b>ШІ</b>{p.answer}</p>
-        <div className="cx-meter" aria-label={`Точність опису: ${k + 1} з ${demo.prompts.length}`}>
-          {demo.prompts.map((_, i) => <span key={i} className={i <= k ? 'is-on' : ''} />)}
-          <small>{['Розмито', 'Краще', 'Точно'][k] ?? ''}</small>
+      <div className="cx-pr-result" aria-live="polite">
+        <PromptArt level={k} ready={ready} />
+        <div className="cx-pr-answer">
+          <div className="cx-pr-score" style={{ '--p': ready ? pct : 0 }}><b>{ready ? `${pct}%` : '…'}</b><small>{PROMPT_SCORE[k]}</small></div>
+          <p key={`${k}-${ready}`}>{ready ? p.answer : 'ШІ думає…'}</p>
         </div>
       </div>
     </div>
@@ -423,11 +475,34 @@ function useFlowArrows(box, items) {
   return paths;
 }
 
+/** Стрілки малюються за гортанням: кожна наступна — коли попередня домальована. */
+function useScrollDraw(box, count) {
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !count) return undefined;
+    const lines = [...el.querySelectorAll('.cx-flow2-draw')];
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = prefersCalm() ? 1 : Math.min(1, Math.max(0, (vh * 0.8 - r.top) / (r.height * 0.75)));
+      lines.forEach((line, i) => { line.style.strokeDashoffset = String(1 - Math.min(1, Math.max(0, p * count - i))); });
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    draw();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+  }, [box, count]);
+}
+
 export function LessonFlow({ d }) {
   const today = extrasOf(d)?.today;
   const box = useRef(null);
   const items = useRef([]);
   const paths = useFlowArrows(box, items);
+  useScrollDraw(box, paths.length);
   return (
     <section className="s-wrap s-sec cx is-band is-deep cx-tall">
       <Decor icons={DECOR.flow} />
@@ -439,8 +514,13 @@ export function LessonFlow({ d }) {
             <marker id="cx-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
               <path className="cx-arrow-head" d="M3 1.5 L9.5 6 L3 10.5" />
             </marker>
+            {paths.map((p, i) => (
+              <mask key={i} id={`cx-flow-m${i}`} maskUnits="userSpaceOnUse">
+                <path className="cx-flow2-draw" d={p} pathLength="1" />
+              </mask>
+            ))}
           </defs>
-          {paths.map((p, i) => <path key={i} d={p} markerEnd="url(#cx-arrow)" style={{ '--i': i }} />)}
+          {paths.map((p, i) => <path key={i} d={p} markerEnd="url(#cx-arrow)" mask={`url(#cx-flow-m${i})`} />)}
         </svg>
         <ol>
           {LESSON_FLOW.map((s, i) => (

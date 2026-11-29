@@ -243,8 +243,21 @@ export const AGE_FILTERS = [
 ];
 export const fitsAge = (d, f) => !f?.range || (d.ages[0] <= f.range[1] && d.ages[1] >= f.range[0]);
 
-/** Назва курсу відгуку: курс сайту (напрямок), а для старих відгуків — курс кабінету, до якого їх привʼязали. */
-export const reviewCourse = (r) => SITE_DIRECTIONS.find((d) => d.id === r.direction)?.title ?? r.course_title ?? '';
+/** Курс кабінету → курс сайту за назвою (порядок важливий: React раніше за HTML/JS). */
+const CABINET_TO_SITE = [
+  [/react|next|typescript|pro/i, 'frontend-pro'],
+  [/html|css|javascript|js|front|верст/i, 'frontend'],
+  [/python|пайтон/i, 'python'],
+  [/scratch|скретч/i, 'scratch'],
+  [/node|back|sql|бекенд/i, 'backend'],
+  [/ші|ai|штучн|нейро/i, 'ai'],
+  [/комп|грамотн|клавіат/i, 'pc'],
+];
+/** Назва курсу відгуку — лише з курсів сайту: за напрямком, а для старих відгуків — за назвою курсу кабінету. */
+export function reviewCourse(r) {
+  const id = r.direction ?? CABINET_TO_SITE.find(([re]) => re.test(r.course_title ?? ''))?.[1];
+  return SITE_DIRECTIONS.find((d) => d.id === id)?.title ?? '';
+}
 
 /*
  * Тривалість курсу для карток: ≈ N занять і ≈ N місяців.

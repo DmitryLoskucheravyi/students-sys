@@ -9,11 +9,11 @@
   display: flex; flex-direction: column; height: 100%;
   padding: var(--pad); border-radius: 28px;
   background: var(--card-bg); color: var(--card-ink);
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--card-accent) 10%, transparent);
+  box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--card-accent) 16%, transparent);
   font-family: 'Onest Variable', var(--body);
   transition: translate 0.2s ease-out, box-shadow 0.2s ease-out, opacity 0.5s ease-out, transform 0.5s ease-out;
 }
-.cc.is-dark { background: linear-gradient(135deg, var(--card-bg), var(--card-bg2)); box-shadow: 0 10px 30px rgb(23 21 30 / 0.18); }
+.cc.is-dark { background: linear-gradient(135deg, var(--card-bg), var(--card-bg2)); box-shadow: 0 14px 26px -10px rgb(23 21 30 / 0.28); }
 /* поява при скролі: лише для карток, яких не було видно при завантаженні */
 .cc.is-pre { opacity: 0; transform: translateY(16px); }
 
@@ -63,8 +63,8 @@
 .cc-more::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .cc-go:focus-visible, .cc-more:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 3px; }
 @media (hover: hover) {
-  .cc:hover { translate: 0 -4px; box-shadow: 0 22px 48px color-mix(in srgb, var(--card-accent) 22%, transparent); }
-  .cc.is-dark:hover { box-shadow: 0 22px 48px rgb(23 21 30 / 0.32); }
+  .cc:hover { translate: 0 -4px; box-shadow: 0 26px 34px -16px color-mix(in srgb, var(--card-accent) 30%, transparent); }
+  .cc.is-dark:hover { box-shadow: 0 26px 34px -16px rgb(23 21 30 / 0.4); }
   .cc:hover .cc-more > svg { translate: 4px 0; }
   .cc-go:hover { filter: brightness(1.08); }
 }
@@ -85,7 +85,7 @@
 .cc-fold[hidden] { display: none; }
 
 /* слайдер: на телефоні й планшеті — по одній, на десктопі — 3 картки в ряд */
-.s-dir-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; column-gap: var(--gut); /* = полю: сусідні слайди не визирають у поле */ overflow-x: auto; scroll-snap-type: x mandatory;
+.s-dir-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; column-gap: calc(var(--gut) + 4px); /* трохи більше за поле: сусідній слайд не визирає навіть на піксель */ overflow-x: auto; scroll-snap-type: x mandatory;
   scrollbar-width: none; overscroll-behavior-x: contain;
   /* overflow-x: auto обрізає й по вертикалі, тож даємо тіні картки місце (до ~70 px знизу при наведенні) і з боків —
      на ширину поля сторінки; карти лишаються на місці завдяки відʼємним полям, прилипання — завдяки scroll-padding */
@@ -127,7 +127,7 @@
   .cc-title { font-size: 30px; line-height: 34px; }
   /* margin-top: auto — кнопка внизу картки, без порожнечі під посиланням (планшетне правило ставить 6px) */
   .cc-actions { margin-top: auto; padding-top: 14px; }
-  .s-dir-track { grid-auto-columns: calc((100% - 48px) / 3); column-gap: 24px; }
+  .s-dir-track { grid-auto-columns: calc((100% - 2 * (var(--gut) + 4px)) / 3); }
   .cc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

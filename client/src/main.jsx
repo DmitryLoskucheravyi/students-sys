@@ -9,6 +9,8 @@ import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/unbounded';
 import '@fontsource-variable/onest';
+import '@fontsource/russo-one/cyrillic.css';
+import '@fontsource/russo-one/latin.css';
 import './styles.css';
 import ErrorBoundary, { BootLoader } from './ErrorBoundary.jsx';
 

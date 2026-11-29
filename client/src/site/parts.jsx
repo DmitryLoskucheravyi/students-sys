@@ -10,7 +10,7 @@ import { reviewCourse } from './directions.js';
 import { SeoSinkCtx, prettyPhone, telHref, useLead, useSite } from './ctx.js';
 import { abs, directionPath, fullTitle, OG_IMAGE, pageJsonLd, safeJson } from './seo.js';
 import { coursesWord, homePlans, initials, ticketClass, topicsWord } from './logic.js';
-import { prefersCalm, useMedia } from './motion.jsx';
+import { prefersCalm, useMedia, useSeenOnce } from './motion.jsx';
 
 /* ───────── Каркас ───────── */
 
@@ -296,10 +296,18 @@ export function CtaBand({ title = CTA.title, text = CTA.text, note }) {
 const TRIAL_ICON = { clock: IconClock, teacher: IconUser, game: IconSpark, advice: IconTick, parents: IconPeople, prepare: IconLesson };
 
 /** Що буде на пробному занятті: тривалість, хто веде, що зробить дитина, що отримають батьки. */
+/** Пробне заняття: заголовок і кнопка по центру, навколо — розкидані картки під кутом (у 3D), що злітаються при появі. */
+/** Товщина картки-цеглинки: шари тієї ж заокругленої форми, складені вглиб */
+const BRICK_LAYERS = Array.from({ length: 10 }, (_, i) => i + 1);
+
 export function TrialBlock() {
   const lead = useLead();
+  const [ref, seen] = useSeenOnce({ threshold: 0.2 });
+  const [armed, setArmed] = useState(false); // до гідрації картки видно одразу (HTML без JS)
+  useEffect(() => setArmed(true), []);
   return (
-    <section className="s-wrap s-sec s-trial" aria-labelledby="s-trial-title">
+    <section ref={ref} className={`s-wrap s-sec s-trial ${armed && !seen ? 'is-wait' : ''}`} aria-labelledby="s-trial-title">
+      <div className="s-trial-room" aria-hidden="true"><i /><i /><i /><i /><b /><b /><b /></div>
       <div className="s-trial-head">
         <p className="s-trial-badge">Безкоштовно</p>
         <h2 id="s-trial-title">{TRIAL.title}</h2>
@@ -307,10 +315,11 @@ export function TrialBlock() {
         <Button className="s-big" onClick={() => lead('Пробне заняття')}>Записатись на пробне</Button>
       </div>
       <ul className="s-trial-facts">
-        {TRIAL.facts.map((f) => {
+        {TRIAL.facts.map((f, i) => {
           const Icon = TRIAL_ICON[f.icon];
           return (
-            <li key={f.title}>
+            <li key={f.title} className={`is-p${i + 1}`}>
+              <span className="s-brick" aria-hidden="true">{BRICK_LAYERS.map((z) => <i key={z} style={{ '--z': z }} />)}</span>
               <span className="s-trial-ico" aria-hidden="true"><Icon size={22} /></span>
               <h3>{f.title}</h3>
               <p>{f.text}</p>

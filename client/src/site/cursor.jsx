@@ -1,8 +1,7 @@
 /*
- * Курсор «Інверсія»: коло, що інвертує кольори під собою (backdrop-filter: invert(1); якщо не підтримується —
- * біле коло з mix-blend-mode: difference). Інвертує фон і все, з чим можна взаємодіяти.
- * Над звичайним текстом і декоративними іконками чи картинками не інвертує: тоді це прозоре кільце.
- * Розміри: звичайний ≈33 px, над кнопкою, посиланням, полем чи вкладкою 75 px; натиснуто ×0.8; завантаження — пульсує.
+ * Свій курсор: стрілка-вказівник із контуром; над кнопкою, посиланням, полем чи вкладкою вона пружно,
+ * як крапля, перетікає в руку з пальцем. Мишка стоїть над клікабельним ≥0.5 с — рука показує натиск.
+ * Натиснуто ×0.8; завантаження — пульсує.
  * Завантаження вмикає useCursor().setLoading(true/false) і саме — на мить під час переходу між сторінками.
  * Лише на пристроях з мишею; на дотикових курсор не рендериться. Стилі — у site.css (.inv-cursor).
  */
@@ -10,55 +9,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 
-const BIG = 75;            // px: коло над інтерактивним; звичайне — ≈33 px через scale
-const SMALL_SCALE = (40 / 1.2) / BIG;
-const LERP = 0.25;         // згладжування руху
-/** Над чим коло більшає (75 px): кнопки, посилання, поля, вкладки, перемикачі */
+const BIG = 75;            // px: розмір полотна курсора
+const DWELL_MS = 500;      // стільки мишка має стояти над клікабельним, щоб рука «натиснула»
+const LERP = 1;            // стрілка — точно під мишею, без запізнення
+/** Над чим стрілка стає рукою: кнопки, посилання, поля, вкладки, перемикачі */
 const HOVER = 'a[href], button, [role="button"], [role="tab"], [role="radio"], input:not([type="hidden"]), textarea, select, label, summary, [contenteditable="true"]';
-/** З чим можна взаємодіяти: тут інверсія лишається, навіть над текстом кнопки чи поля */
-const INTERACTIVE = 'a[href], button, [role="button"], [role="tab"], input, textarea, select, label, summary, [contenteditable="true"]';
-/** Декоративне на фоні: іконки, картинки, 3D-сцени — над ними не інвертуємо */
-const DECOR = 'svg, img, canvas, video, picture, [aria-hidden="true"]';
-
-/** Чи під точкою справді літери (а не порожнє місце абзацу між рядками чи праворуч від тексту). */
-function overText(x, y) {
-  let node = null;
-  let offset = 0;
-  if (document.caretPositionFromPoint) {
-    const p = document.caretPositionFromPoint(x, y);
-    if (p) { node = p.offsetNode; offset = p.offset; }
-  } else if (document.caretRangeFromPoint) {
-    const r = document.caretRangeFromPoint(x, y);
-    if (r) { node = r.startContainer; offset = r.startOffset; }
-  }
-  if (!node || node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
-  const range = document.createRange();
-  // Символ під точкою може бути зліва або справа від каретки: перевіряємо обидва
-  for (const start of [offset - 1, offset]) {
-    if (start < 0 || start >= node.data.length) continue;
-    range.setStart(node, start);
-    range.setEnd(node, start + 1);
-    for (const rect of range.getClientRects()) {
-      if (x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top && y <= rect.bottom) return true;
-    }
-  }
-  return false;
-}
-/**
- * Підпис-плашка (бейдж, мітка, чип): маленький неінтерактивний елемент з власним тлом і текстом.
- * Над ним коло не інвертує цілком — і над літерами, і над відступами плашки, щоб стан не блимав.
- */
-function isBadge(t) {
-  for (let el = t, i = 0; el && el !== document.body && i < 3; el = el.parentElement, i += 1) {
-    const r = el.getBoundingClientRect();
-    if (r.height > 64 || r.width > 360) return false;
-    const cs = getComputedStyle(el);
-    const bg = cs.backgroundColor;
-    const filled = bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg);
-    if (filled && el.textContent.trim()) return true;
-  }
-  return false;
-}
 const NAV_LOADING_MS = 450;
 
 const CursorCtx = createContext({ loading: false, setLoading: () => {} });
@@ -91,10 +46,27 @@ function NavLoading() {
   return null;
 }
 
+/** Рука з пальцем-вказівником; кінчик пальця — у (0, 0), тобто там, де стрілка миші. */
+function Hand(props) {
+  return (
+    <g transform="scale(1.15)" {...props}>
+      <rect x="-3.5" y="0" width="7" height="22" rx="3.5" />
+      <rect x="3" y="8.5" width="6.5" height="14" rx="3.25" />
+      <rect x="9" y="10.5" width="6.5" height="13" rx="3.25" />
+      <rect x="15" y="13" width="6" height="11" rx="3" />
+      <rect x="-3.5" y="16" width="25" height="15" rx="6" />
+      <rect x="-12" y="15" width="12" height="6.5" rx="3.25" transform="rotate(38 -4 18)" />
+      <rect x="0" y="29.5" width="18.5" height="7" rx="2.5" />
+    </g>
+  );
+}
+/** Проміжки між пальцями й манжетом, щоб рука читалась чітко */
+const HAND_GAPS = 'M3.4 11v8M9.4 13v7.5M15.3 15.5v6.5M1 30h16.5';
+const VIEW = `${-BIG / 2} ${-BIG / 2} ${BIG} ${BIG}`;
+
 export function InvertCursor() {
   const { loading } = useCursor();
   const [enabled, setEnabled] = useState(false);
-  const [fallback, setFallback] = useState(false);
   const outer = useRef(null);
   const scaler = useRef(null);
   const dot = useRef(null);
@@ -102,7 +74,6 @@ export function InvertCursor() {
   // Лише пристрої з мишею; на дотикових — нічого
   useEffect(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    setFallback(!(window.CSS?.supports?.('backdrop-filter', 'invert(1)') || window.CSS?.supports?.('-webkit-backdrop-filter', 'invert(1)')));
     setEnabled(true);
   }, []);
 
@@ -117,9 +88,16 @@ export function InvertCursor() {
     let hover = false;
     let down = false;
 
+    let dwell = 0;
     const applyScale = () => {
-      const s = (hover ? 1 : SMALL_SCALE) * (down ? 0.8 : 1);
-      if (scaler.current) scaler.current.style.transform = `scale(${s})`;
+      if (scaler.current) scaler.current.style.transform = `scale(${down ? 0.8 : 1})`;
+      dot.current?.classList.toggle('is-hand', hover);
+    };
+    /** Рука над клікабельним: після паузи в DWELL_MS — анімація натиску, будь-який рух її скидає. */
+    const restartDwell = () => {
+      clearTimeout(dwell);
+      dot.current?.classList.remove('is-tap');
+      if (hover && !down) dwell = setTimeout(() => dot.current?.classList.add('is-tap'), DWELL_MS);
     };
     const loop = () => {
       cur.x += (pos.x - cur.x) * LERP;
@@ -127,23 +105,19 @@ export function InvertCursor() {
       if (outer.current) outer.current.style.transform = `translate3d(${cur.x - BIG / 2}px, ${cur.y - BIG / 2}px, 0)`;
       raf = Math.abs(pos.x - cur.x) + Math.abs(pos.y - cur.y) > 0.1 ? requestAnimationFrame(loop) : 0;
     };
-    /** Стан під точкою: збільшене чи ні, інвертує чи ні. Той самий розрахунок і після руху, і після гортання чи кліку. */
-    const evaluate = (t, x, y) => {
-      // Вимкнене (disabled) — не кнопка: не збільшуємо і поводимось як зі звичайним вмістом
-      const ctl = t?.closest(INTERACTIVE);
-      const live = ctl && !ctl.matches(':disabled, [aria-disabled="true"]') ? ctl : null;
-      const h = Boolean(live && live.matches(HOVER));
-      if (h !== hover) { hover = h; applyScale(); }
-      // Інверсія: фон і інтерактивне — так; звичайний текст, підписи-плашки і декоративні іконки — ні
-      const plain = !live && (Boolean(t?.closest(DECOR)) || isBadge(t) || overText(x, y));
-      dot.current?.classList.toggle('is-plain', plain);
+    /** Збільшене лише над клікабельним (вимкнене — не рахується). Те саме і після руху, і після гортання чи кліку. */
+    const evaluate = (t) => {
+      const ctl = t?.closest(HOVER);
+      const h = Boolean(ctl && !ctl.matches(':disabled, [aria-disabled="true"]'));
+      if (h !== hover) { hover = h; applyScale(); restartDwell(); }
     };
     const show = (on) => { outer.current?.classList.toggle('is-shown', on); if (!on) seen = false; };
     const onMove = (e) => {
       if (e.pointerType === 'touch') return; // дотик на гібридному ноутбуці — системна поведінка
       pos.x = e.clientX; pos.y = e.clientY;
       if (!seen) { cur.x = pos.x; cur.y = pos.y; seen = true; show(true); }
-      evaluate(e.target instanceof Element ? e.target : null, e.clientX, e.clientY);
+      evaluate(e.target instanceof Element ? e.target : null);
+      restartDwell();
       if (!raf) raf = requestAnimationFrame(loop);
     };
     // Під нерухомою мишею змінився вміст (гортання, відкрилось вікно, перемкнулась вкладка) — перерахувати стан
@@ -154,10 +128,10 @@ export function InvertCursor() {
         recheckRaf = 0;
         const t = document.elementFromPoint(pos.x, pos.y);
         if (t?.tagName === 'IFRAME') { show(false); return; }
-        evaluate(t, pos.x, pos.y);
+        evaluate(t);
       });
     };
-    const onDown = (e) => { if (e.pointerType === 'touch') return; down = true; applyScale(); };
+    const onDown = (e) => { if (e.pointerType === 'touch') return; down = true; applyScale(); restartDwell(); };
     const onUp = () => { if (down) { down = false; applyScale(); } setTimeout(recheck, 60); };
     const reset = () => { if (down) { down = false; applyScale(); } };
     // Мишка вийшла за вікно або в iframe (там курсор системний) — ховаємо; повернулась — показуємо (onMove)
@@ -174,6 +148,7 @@ export function InvertCursor() {
     window.addEventListener('blur', reset);
     window.addEventListener('scroll', recheck, { passive: true, capture: true });
     return () => {
+      clearTimeout(dwell);
       mo.disconnect();
       cancelAnimationFrame(recheckRaf);
       document.removeEventListener('pointercancel', reset);
@@ -192,7 +167,17 @@ export function InvertCursor() {
   return createPortal(
     <div ref={outer} className="inv-cursor" aria-hidden="true">
       <div ref={scaler} className="inv-cursor-scale">
-        <div ref={dot} className={`inv-cursor-dot ${fallback ? 'is-fallback' : ''} ${loading ? 'is-loading' : ''}`} />
+        <div ref={dot} className={`inv-cursor-dot ${loading ? 'is-loading' : ''}`}>
+          <svg className="inv-cursor-crisp" viewBox={VIEW}>
+            <path className="inv-cursor-arrow" d="M0 0 L0 22 L5.6 16.9 L9.6 25.6 L13.2 24 L9.3 15.6 L16.6 15.6 Z" fill="#fff" stroke="#17151e" strokeWidth="1.7" strokeLinejoin="round" />
+            {/* рука з контуром: спершу обвідка всіх шматків, поверх — заливка, тож лишається лише зовнішній контур */}
+            <g className="inv-cursor-hand"><g className="inv-cursor-tapper" strokeLinecap="round" strokeLinejoin="round">
+              <Hand fill="#17151e" stroke="#17151e" strokeWidth="2.6" />
+              <Hand fill="#fff" />
+              <path d={HAND_GAPS} transform="scale(1.15)" fill="none" stroke="#17151e" strokeWidth="1.3" />
+            </g></g>
+          </svg>
+        </div>
       </div>
     </div>,
     document.body,

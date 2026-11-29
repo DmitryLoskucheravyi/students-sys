@@ -90,35 +90,37 @@ with sync_playwright() as pw:
     check("свій скролбар і курсор увімкнені", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll') && document.documentElement.classList.contains('has-custom-cursor')"))
     scale = lambda: g.locator(".inv-cursor-scale").get_attribute("style") or ""
     g.mouse.move(400, 500); g.wait_for_timeout(300)
-    bf = lambda: g.locator(".inv-cursor-dot").evaluate("e => getComputedStyle(e).backdropFilter")
-    # Фон (порожнє місце секції): коло ≈33 px з інверсією
-    g.locator(".s-trial").scroll_into_view_if_needed(); g.wait_for_timeout(200)
-    box = g.locator(".s-trial-facts").bounding_box()
-    # Проміжок між картками фактів — чистий фон секції
-    gx, gy = box["x"] + box["width"] / 2, box["y"] + 4
+    hand = lambda: "is-hand" in (g.locator(".inv-cursor-dot").get_attribute("class") or "")
+    # Фон (порожнє місце секції): стрілка
+    g.locator(".s-trial").evaluate("e => e.scrollIntoView({ block: 'center' })"); g.wait_for_timeout(900)
+    box = g.locator(".s-trial").bounding_box()
+    # Під кнопкою, між нижніми картками — чистий фон секції
+    gx, gy = box["x"] + box["width"] / 2, box["y"] + box["height"] - 24
     g.mouse.move(gx, gy); g.wait_for_timeout(300)
     under = g.evaluate(f"document.elementFromPoint({gx}, {gy})?.className")
-    check("курсор: над фоном — коло ≈33 px з інверсією", "0.444" in scale() and bf() == "invert(1)" and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {bf()} {under}")
-    # Звичайний текст: без інверсії
+    check("курсор: над фоном — стрілка", not hand() and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {under}")
+    # Звичайний текст: стрілка
     t = g.locator(".s-trial-lead").bounding_box()
     g.mouse.move(t["x"] + 30, t["y"] + 10); g.wait_for_timeout(300)
-    check("курсор: над звичайним текстом — без інверсії", bf() == "none", bf())
-    # Декоративна іконка: без інверсії
+    check("курсор: над текстом — стрілка", not hand())
+    # Декоративна іконка: стрілка
     ic = g.locator(".s-trial-ico").first.bounding_box()
     g.mouse.move(ic["x"] + ic["width"] / 2, ic["y"] + ic["height"] / 2); g.wait_for_timeout(300)
-    check("курсор: над декоративною іконкою — без інверсії", bf() == "none", bf())
+    check("курсор: над іконкою — стрілка", not hand())
     g.locator(".s-head-cta").hover(); g.wait_for_timeout(300)
-    check("курсор: над кнопкою — 75 px з інверсією", "scale(1)" in scale() and bf() == "invert(1)" and g.locator(".inv-cursor").bounding_box()["width"] == 75, f"{scale()} {bf()}")
+    check("курсор: над кнопкою — рука", hand())
+    g.wait_for_timeout(700)
+    check("курсор: стоїть над кнопкою 0.5 с — рука натискає", "is-tap" in (g.locator(".inv-cursor-dot").get_attribute("class") or ""))
     g.mouse.down(); check("курсор: натиснуто — ×0.8", "scale(0.8)" in scale(), scale()); g.mouse.up()
     g.wait_for_timeout(400)
     # У формі запису: над полем і над вкладкою способу звʼязку коло теж збільшене
     if g.locator(".modal-body input").count():
         g.locator(".modal-body input").first.hover(); g.wait_for_timeout(300)
-        check("курсор: над полем вводу — 75 px", "scale(1)" in scale(), scale())
+        check("курсор: над полем вводу — рука", hand())
         g.locator(".modal-body .segmented label").nth(1).hover(); g.wait_for_timeout(300)
-        check("курсор: над вкладкою-перемикачем — 75 px", "scale(1)" in scale(), scale())
+        check("курсор: над вкладкою-перемикачем — рука", hand())
     g.keyboard.press("Escape"); g.wait_for_timeout(300)
-    check("курсор-інверсія: поверх усього", g.locator(".inv-cursor").evaluate("e => getComputedStyle(e).zIndex") == "2147483647")
+    check("курсор: поверх усього", g.locator(".inv-cursor").evaluate("e => getComputedStyle(e).zIndex") == "2147483647")
     saw = g.evaluate("""() => new Promise((done) => {
       const dot = document.querySelector('.inv-cursor-dot');
       const mo = new MutationObserver(() => { if (dot.classList.contains('is-loading')) { mo.disconnect(); done(true); } });
@@ -252,8 +254,8 @@ with sync_playwright() as pw:
         check(f"{slug}: рівно 5 слів", g.locator(".cx-words li").count() == 5, str(g.locator(".cx-words li").count()))
 
     g.goto(BASE + "/courses/ai"); g.wait_for_load_state("networkidle")
-    g.get_by_role("tab", name="Як професіонал").click()
-    check("ШІ: інший промпт — інша відповідь", "постер" in g.locator(".cx-msg.is-ai").inner_text())
+    g.get_by_role("tab", name="Як професіонал").click(); g.wait_for_timeout(4000)
+    check("ШІ: інший промпт друкується в полі", "постер" in g.locator(".cx-pr-input p").inner_text())
 
     g.goto(BASE + "/courses/kompiuterna-hramotnist"); g.wait_for_load_state("networkidle")
     g.get_by_label("Друкуйте текст тут").fill("кіт сидить")
