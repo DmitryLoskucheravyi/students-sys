@@ -1,7 +1,7 @@
 /*
- * «Склади програму з блоків» у дусі Scratch: блоки додаються кліком, котик виконує програму на сцені.
+ * «Склади програму з блоків» у дусі Scratch: блоки додаються кліком, лисеня Біт виконує програму на сцені.
  * Анімація — власна (requestAnimationFrame, трансформації через ref), без перерендеру React на кожен кадр.
- * Як у Scratch: котик не виходить за край сцени (упирається), обертається лише ліворуч-праворуч,
+ * Як у Scratch: спрайт не виходить за край сцени (упирається), обертається лише ліворуч-праворуч,
  * а куди він іде, показує стрілка поруч.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -19,35 +19,20 @@ const MAX_BLOCKS = 10;
 
 const STAGE = { w: 320, h: 190 };
 const HOME = { x: 160, y: 110, dir: 0, face: 1 };
-const EDGE = 24;   // котик не підходить до краю ближче (половина його розміру)
+const EDGE = { x: 34, top: 36, bottom: 46 }; // спрайт не підходить до краю ближче: місце для нього й стрілки напрямку
 const STEP = 40;
 const MS = { move: 480, turn: 360, jump: 520, say: 1000, gap: 90 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-/** Котик у стилі сайту, схожий на котика Scratch: стоїть боком, дивиться праворуч (напрям 0°). */
-function Cat() {
-  const ink = '#1d1733';
-  const fur = '#ffab19';
-  const cream = '#fff3d6';
-  const line = { stroke: ink, strokeWidth: 1.8, strokeLinejoin: 'round', strokeLinecap: 'round' };
+/** Спрайт — лисеня Біт (client/public/sprites): кадри стоїть, іде, стрибає, махає. Дивиться праворуч (напрям 0°). */
+const FRAMES = ['idle', 'walk', 'jump', 'wave'];
+
+function Sprite() {
   return (
-    <g>
-      <path d="M-13 6 C-24 6 -27 -6 -21 -13" fill="none" stroke={ink} strokeWidth="7" strokeLinecap="round" />
-      <path d="M-13 6 C-24 6 -27 -6 -21 -13" fill="none" stroke={fur} strokeWidth="4" strokeLinecap="round" />
-      <rect x="-11" y="10" width="6" height="11" rx="3" fill={fur} {...line} />
-      <rect x="4" y="10" width="6" height="11" rx="3" fill={fur} {...line} />
-      <ellipse cx="-2" cy="7" rx="13" ry="9.5" fill={fur} {...line} />
-      <ellipse cx="2" cy="9.5" rx="6.5" ry="5" fill={cream} />
-      <path d="M-1 -16 L0 -27 L7 -19 Z M10 -19 L17 -27 L17 -15 Z" fill={fur} {...line} />
-      <circle cx="8" cy="-8" r="11.5" fill={fur} {...line} />
-      <ellipse cx="14" cy="-3.5" rx="6.5" ry="4.6" fill={cream} />
-      <ellipse cx="10.5" cy="-11" rx="3.6" ry="4.4" fill="#fff" stroke={ink} strokeWidth="1.4" />
-      <circle cx="11.8" cy="-10.6" r="1.9" fill={ink} />
-      <circle cx="19.2" cy="-6.2" r="1.7" fill={ink} />
-      <path d="M14.5 -2.2 Q16.8 0 19 -2.2" fill="none" {...line} strokeWidth="1.4" />
-      <path d="M17 -4 L24 -5.5 M17 -2.5 L24 -1.5" fill="none" stroke={ink} strokeWidth="1" strokeLinecap="round" opacity="0.7" />
+    <g className="cx-sprite-frames">
+      {FRAMES.map((f) => <image key={f} className={`is-${f}`} href={`/sprites/bit-${f}.svg`} x="-32" y="-42" width="64" height="64" />)}
     </g>
   );
 }
@@ -72,7 +57,8 @@ export function BlocksDemo() {
     hop.current?.setAttribute('transform', `translate(0 ${-lift})`);
     if (points) trail.current?.setAttribute('points', points.map((p) => p.join(',')).join(' '));
   };
-  useEffect(() => { paint(HOME, 0, []); return () => { run.current += 1; }; }, []);
+  const pose = (frame) => pos.current?.setAttribute('data-frame', frame);
+  useEffect(() => { paint(HOME, 0, []); pose('idle'); return () => { run.current += 1; }; }, []);
 
   const start = async () => {
     const id = ++run.current;
@@ -102,12 +88,13 @@ export function BlocksDemo() {
         if (b === 'move') {
           const rad = (s.dir * Math.PI) / 180;
           const to = {
-            x: clamp(s.x + STEP * Math.round(Math.cos(rad)), EDGE, STAGE.w - EDGE),
-            y: clamp(s.y + STEP * Math.round(Math.sin(rad)), EDGE, STAGE.h - EDGE),
+            x: clamp(s.x + STEP * Math.round(Math.cos(rad)), EDGE.x, STAGE.w - EDGE.x),
+            y: clamp(s.y + STEP * Math.round(Math.sin(rad)), EDGE.top, STAGE.h - EDGE.bottom),
           };
           const from = { ...s };
           path.push([from.x, from.y]);
           await tween(MS.move, (k) => {
+            pose(Math.floor(k * 6) % 2 ? 'idle' : 'walk'); // крокує: кадри чергуються
             s = { ...s, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
             path[path.length - 1] = [s.x, s.y];
             paint(s, 0, path);
@@ -122,19 +109,22 @@ export function BlocksDemo() {
             paint(s);
           });
         } else if (b === 'jump') {
+          pose('jump');
           await tween(MS.jump, (k) => paint(s, 26 * Math.sin(Math.PI * k)));
         } else if (b === 'say') {
-          setSay({ text: 'Привіт!', below: s.y < 64 }); // біля верхнього краю — бульбашка під котиком
+          pose('wave');
+          setSay({ text: 'Привіт!', below: s.y < 70 }); // біля верхнього краю — бульбашка під спрайтом
           await pause(MS.say);
           setSay(null);
         }
+        pose('idle');
         await pause(MS.gap);
       }
     }
     if (alive()) { setActive(-1); setRunning(false); }
   };
 
-  const reset = () => { run.current += 1; setRunning(false); setActive(-1); setSay(null); paint(HOME, 0, []); };
+  const reset = () => { run.current += 1; setRunning(false); setActive(-1); setSay(null); paint(HOME, 0, []); pose('idle'); };
 
   return (
     <div className="cx-demo cx-split">
@@ -177,16 +167,16 @@ export function BlocksDemo() {
             ? <Button small variant="ghost" onClick={reset}>Стоп ■</Button>
             : <Button small onClick={start} disabled={!prog.length}>Запустити 🏁</Button>}
         </div>
-        <svg className="cx-stage" viewBox={`0 0 ${STAGE.w} ${STAGE.h}`} role="img" aria-label="Сцена з котиком">
+        <svg className="cx-stage" viewBox={`0 0 ${STAGE.w} ${STAGE.h}`} role="img" aria-label="Сцена з лисеням">
           <rect className="cx-stage-floor" x="0" y={STAGE.h - 14} width={STAGE.w} height="14" />
           <polyline ref={trail} className="cx-trail" />
-          <g ref={pos} className="cx-cat">
-            <g ref={arrow} className="cx-cat-dir"><path d="M30 -6 L38 0 L30 6" /></g>
+          <g ref={pos} className="cx-sprite">
+            <g ref={arrow} className="cx-sprite-dir"><path d="M40 -6 L48 0 L40 6" /></g>
             <g ref={hop}>
-              <g ref={turn}><Cat /></g>
+              <g ref={turn}><Sprite /></g>
             </g>
             {say && (
-              <g className="cx-say" transform={say.below ? 'translate(6 26)' : 'translate(6 -60)'}>
+              <g className="cx-say" transform={say.below ? 'translate(6 30)' : 'translate(6 -70)'}>
                 <rect x="0" y="0" width="66" height="26" rx="12" />
                 <path d={say.below ? 'M12 1 L8 -7 L20 1 Z' : 'M12 25 L8 33 L20 25 Z'} />
                 <text x="33" y="17" textAnchor="middle">{say.text}</text>
