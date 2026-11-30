@@ -5,7 +5,7 @@
 
 .cc {
   --pad: 20px;
-  position: relative; isolation: isolate; overflow: hidden; cursor: pointer;
+  position: relative; isolation: isolate; overflow: hidden; cursor: var(--cursor-pointer, pointer);
   display: flex; flex-direction: column; height: 100%;
   padding: var(--pad); border-radius: 28px;
   background: var(--card-bg); color: var(--card-ink);
@@ -19,7 +19,7 @@
 
 /* ───── сцена: прямо на тлі картки, без рамки; позаду предмета — ледь помітне коло кольору акценту ───── */
 .cc-scene { position: relative; z-index: 2; flex: none; height: 200px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
-  touch-action: pan-x pan-y; cursor: default; -webkit-tap-highlight-color: transparent; }
+  touch-action: pan-x pan-y; cursor: var(--cursor-arrow, default); -webkit-tap-highlight-color: transparent; }
 .cc-scene::before { content: ''; position: absolute; inset: 8% 14%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--card-accent) 16%, transparent), transparent); }
 .cc-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; transition: opacity 0.4s ease-out; }
@@ -98,7 +98,7 @@
 .s-pill-arrow svg { width: 26px; height: auto; overflow: visible; }
 .s-pill-arrow path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .s-pill-arrow:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 color-mix(in srgb, var(--hl) 60%, #000); }
-.s-pill-arrow:disabled { opacity: 0.35; cursor: default; }
+.s-pill-arrow:disabled { opacity: 0.35; cursor: var(--cursor-arrow, default); }
 .s-pill-arrow:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 @media (hover: hover) { .s-pill-arrow:hover:not(:disabled) { translate: 0 -1px; } }
 

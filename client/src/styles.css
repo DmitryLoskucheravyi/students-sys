@@ -94,7 +94,7 @@ body.no-scroll { overflow: hidden; }
 h1, h2, h3, p, ul, ol, dl, dd, blockquote { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
+button { cursor: var(--cursor-pointer, pointer); background: none; border: 0; padding: 0; touch-action: manipulation; }
 button:disabled { cursor: not-allowed; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
@@ -275,9 +275,9 @@ img { display: block; max-width: 100%; }
 .stepper-suffix { color: var(--muted); font-size: 13.5px; }
 
 /* Галочка: малюється, як розчерк вчителя */
-.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; padding: 7px 0; }
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: var(--cursor-pointer, pointer); padding: 7px 0; }
 .check.is-disabled { opacity: 0.55; cursor: not-allowed; }
-.check.is-readonly { cursor: default; }
+.check.is-readonly { cursor: var(--cursor-arrow, default); }
 .check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .check-box { display: block; width: 26px; height: 26px; border: 2px solid var(--grid-strong); border-radius: 5px; flex: none; transition: border-color 0.15s, background-color 0.15s; }
 .check-box svg { display: block; width: 100%; height: 100%; }
@@ -298,10 +298,10 @@ img { display: block; max-width: 100%; }
 }
 .segmented label {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
-  height: 40px; padding: 0 8px; cursor: pointer; font-weight: 500; font-size: 14px; white-space: nowrap;
+  height: 40px; padding: 0 8px; cursor: var(--cursor-pointer, pointer); font-weight: 500; font-size: 14px; white-space: nowrap;
 }
 .segmented label.is-on { color: #fff; --ia: currentColor; }
-.segmented input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; inset: 0; cursor: var(--cursor-pointer, pointer); }
 .segmented label:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 7px; }
 .segmented-count { font-size: 12.5px; opacity: 0.75; }
 
@@ -316,7 +316,7 @@ img { display: block; max-width: 100%; }
 .popover-search { width: 100%; height: 44px; padding: 0 12px; font-size: 16px; border: 0; border-bottom: 1px solid var(--line); background: none; }
 .popover-search:focus { outline: 0; }
 .options { max-height: 250px; overflow-y: auto; padding: 4px; }
-.option { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.option { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 10px; border-radius: 6px; cursor: var(--cursor-pointer, pointer); color: var(--ink); }
 .option small { display: block; color: var(--muted); font-size: 12.5px; }
 .option.is-active { background: var(--red-soft); }
 .option.is-selected { color: var(--red); font-weight: 600; }
@@ -484,7 +484,7 @@ img { display: block; max-width: 100%; }
 
 .slot button { display: grid; place-items: center; margin-right: -4px; width: 24px; height: 24px; border-radius: 4px; opacity: 0.85; }
 .archive { margin-top: 26px; }
-.archive summary { cursor: pointer; color: var(--muted); font-weight: 500; padding: 8px 0; }
+.archive summary { cursor: var(--cursor-pointer, pointer); color: var(--muted); font-weight: 500; padding: 8px 0; }
 
 .status {
   display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 13px;
@@ -680,7 +680,7 @@ img { display: block; max-width: 100%; }
 .place-rooms { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .place-room {
   display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; min-width: 0; padding: 5px 10px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: var(--cursor-pointer, pointer);
 }
 .place-room strong { font-weight: 600; color: var(--red); flex: none; }
 .place-room span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--muted); }
@@ -923,7 +923,7 @@ button.stop:active { transform: scale(0.94); }
 .tk-colors legend { padding: 0 0 8px; font-size: 13.5px; color: var(--muted); }
 .tk-colors > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tk-color {
-  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: var(--cursor-pointer, pointer);
   background: var(--tk); color: var(--tk-on); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px transparent; transition: transform 0.15s var(--ease), box-shadow 0.15s;
 }
 .tk-color.is-on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--tk); }
@@ -1229,7 +1229,7 @@ button.stop:active { transform: scale(0.94); }
 .topic-num { color: var(--muted); font-variant-numeric: tabular-nums; }
 .topic-more {
   flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px;
-  border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: var(--cursor-pointer, pointer);
 }
 .topic-more:hover { background: var(--wash); color: var(--ink); }
 .topic-more .chev { transition: transform 0.2s var(--ease); }
@@ -1269,7 +1269,7 @@ button.stop:active { transform: scale(0.94); }
 .cp-hw { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
 .cp-hw .is-red { color: var(--red); }
 .road-note { margin: 0 0 16px; }
-.link-btn { border: 0; padding: 0; background: none; color: var(--red); font: inherit; text-decoration: underline; cursor: pointer; }
+.link-btn { border: 0; padding: 0; background: none; color: var(--red); font: inherit; text-decoration: underline; cursor: var(--cursor-pointer, pointer); }
 
 /* Домашні під етапом роадмапу */
 .road-hw { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; max-width: 640px; }
@@ -1312,7 +1312,7 @@ button.stop:active { transform: scale(0.94); }
 .qr-count b { font: 700 22px/1 var(--display); color: var(--ink); letter-spacing: -0.03em; margin-right: 2px; }
 .qr-dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .qr-dot {
-  display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 9px; cursor: pointer;
+  display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 9px; cursor: var(--cursor-pointer, pointer);
   border: 1.5px solid var(--grid-strong); background: var(--paper); color: var(--muted); font: 600 12.5px/1 var(--body);
   transition: transform 0.2s var(--ease), background-color 0.2s, border-color 0.2s, color 0.2s;
 }
@@ -1489,11 +1489,11 @@ button.stop:active { transform: scale(0.94); }
 .q-opts { display: grid; gap: 8px; }
 .q-opt {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; text-align: left;
-  border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; cursor: var(--cursor-pointer, pointer);
   transition: border-color 0.15s, background-color 0.15s;
 }
 .q-opt:hover:not(:disabled) { border-color: var(--red); }
-.q-opt:disabled { cursor: default; }
+.q-opt:disabled { cursor: var(--cursor-arrow, default); }
 .q-opt.is-on { border-color: var(--red); background: var(--red-soft); }
 .q-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--grid-strong); color: var(--on-red); }
 .q-opt.is-multi .q-box { border-radius: 6px; }
@@ -1585,14 +1585,14 @@ button.stop:active { transform: scale(0.94); }
 .look-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .look-icon {
   display: grid; place-items: center; height: 44px; border-radius: 10px; border: 1.5px solid var(--line);
-  background: var(--paper); color: var(--ink); cursor: pointer; --ia: var(--red);
+  background: var(--paper); color: var(--ink); cursor: var(--cursor-pointer, pointer); --ia: var(--red);
 }
 .look-icon:hover { border-color: var(--red); }
 .look-icon.is-on { border-color: var(--red-fill); background: var(--red-soft); color: var(--red); box-shadow: inset 0 0 0 1px var(--red-fill); }
 .look-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .look-theme {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; border-radius: 12px;
-  border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; cursor: var(--cursor-pointer, pointer);
 }
 .look-theme:hover { border-color: var(--red-fill); }
 .look-theme.is-on { border-color: var(--red-fill); background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red-fill); }
@@ -1611,7 +1611,7 @@ button.stop:active { transform: scale(0.94); }
 .avatar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
 .avatar-opt {
   display: grid; place-items: center; aspect-ratio: 1; padding: 3px; border: 2px solid transparent; border-radius: 50%;
-  background: none; cursor: pointer; transition: transform 0.15s var(--ease), border-color 0.15s;
+  background: none; cursor: var(--cursor-pointer, pointer); transition: transform 0.15s var(--ease), border-color 0.15s;
 }
 .avatar-opt svg { width: 100%; height: auto; max-width: 52px; }
 .avatar-opt .avatar-none { width: 100%; max-width: 52px; height: auto; aspect-ratio: 1; font-size: 15px; }
@@ -1669,13 +1669,13 @@ button.stop:active { transform: scale(0.94); }
 .quiz-li.is-movable > .quiz-row { flex: 1; min-width: 0; }
 .quiz-li.is-movable[draggable] { cursor: grab; }
 .quiz-li.is-dragging { opacity: 0.45; }
-.folder-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.folder-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: var(--cursor-pointer, pointer); }
 .folder-ico { background: var(--red-soft); color: var(--red); }
 .folder-li { transition: background-color 0.15s; border-radius: 10px; }
 .folder-li.is-over, .folder-back.is-over { background: var(--red-soft); outline: 2px dashed var(--red); outline-offset: -2px; }
 .folder-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .folder-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; flex: 1; min-width: 0; }
-.folder-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.folder-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; cursor: var(--cursor-pointer, pointer); }
 .folder-empty { padding: 16px 2px; border-top: 1px solid var(--line); }
 
 /* Профіль: аватарки розгортаються кнопкою */
@@ -1685,7 +1685,7 @@ button.stop:active { transform: scale(0.94); }
 .profile-avatar .collapse-inner > div { padding-top: 12px; }
 
 /* Люди: імʼя відкриває картку людини */
-.person-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.person-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: var(--cursor-pointer, pointer); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 .person-open:hover, .person-open:focus-visible { text-decoration-color: currentColor; }
 .person-card { display: flex; flex-direction: column; gap: 16px; }
 .person-card-head { display: flex; gap: 14px; align-items: center; }

@@ -87,48 +87,33 @@ with sync_playwright() as pw:
 
     # Свій курсор і скролбар (миша): системний скролбар схований, курсор міняє стан над кнопкою
     check("системного скролбара немає, сайт до краю", g.evaluate("innerWidth - document.documentElement.clientWidth") == 0)
-    check("свій скролбар і курсор увімкнені", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll') && document.documentElement.classList.contains('has-custom-cursor')"))
-    scale = lambda: g.locator(".inv-cursor-scale").get_attribute("style") or ""
-    g.mouse.move(400, 500); g.wait_for_timeout(300)
-    hand = lambda: "is-hand" in (g.locator(".inv-cursor-dot").get_attribute("class") or "")
-    # Фон (порожнє місце секції): стрілка
-    g.locator(".s-trial").evaluate("e => e.scrollIntoView({ block: 'center' })"); g.wait_for_timeout(900)
-    box = g.locator(".s-trial").bounding_box()
-    # Під кнопкою, між нижніми картками — чистий фон секції
-    gx, gy = box["x"] + box["width"] / 2, box["y"] + box["height"] - 24
-    g.mouse.move(gx, gy); g.wait_for_timeout(300)
-    under = g.evaluate(f"document.elementFromPoint({gx}, {gy})?.className")
-    check("курсор: над фоном — стрілка", not hand() and "is-shown" in g.locator(".inv-cursor").get_attribute("class"), f"{scale()} {under}")
-    # Звичайний текст: стрілка
-    t = g.locator(".s-trial-lead").bounding_box()
-    g.mouse.move(t["x"] + 30, t["y"] + 10); g.wait_for_timeout(300)
-    check("курсор: над текстом — стрілка", not hand())
-    # Декоративна іконка: стрілка
-    ic = g.locator(".s-trial-ico").first.bounding_box()
-    g.mouse.move(ic["x"] + ic["width"] / 2, ic["y"] + ic["height"] / 2); g.wait_for_timeout(300)
-    check("курсор: над іконкою — стрілка", not hand())
-    g.locator(".s-head-cta").hover(); g.wait_for_timeout(300)
-    check("курсор: над кнопкою — рука", hand())
-    g.wait_for_timeout(700)
-    check("курсор: стоїть над кнопкою 0.5 с — рука натискає", "is-tap" in (g.locator(".inv-cursor-dot").get_attribute("class") or ""))
-    g.mouse.down(); check("курсор: натиснуто — ×0.8", "scale(0.8)" in scale(), scale()); g.mouse.up()
-    g.wait_for_timeout(400)
-    # У формі запису: над полем і над вкладкою способу звʼязку коло теж збільшене
+    check("свій скролбар увімкнений", g.evaluate("document.documentElement.classList.contains('has-overlay-scroll')"))
+    # Курсори — CSS: стрілка на фоні й тексті, рука на кнопках і посиланнях, I-подібний у полях
+    cur = lambda sel: g.locator(sel).first.evaluate("e => getComputedStyle(e).cursor")
+    check("курсор: на сторінці — стрілка", "arrow.svg" in g.evaluate("getComputedStyle(document.body).cursor"))
+    check("курсор: над текстом — стрілка", "arrow.svg" in cur(".s-trial-lead"), cur(".s-trial-lead"))
+    check("курсор: над іконкою — стрілка", "arrow.svg" in cur(".s-trial-ico"), cur(".s-trial-ico"))
+    check("курсор: над кнопкою — рука", "pointer.svg" in cur(".s-head-cta"), cur(".s-head-cta"))
+    check("курсор: над посиланням — рука", "pointer.svg" in cur(".s-nav a"), cur(".s-nav a"))
+    g.locator(".s-head-cta").click(); g.wait_for_timeout(400)
     if g.locator(".modal-body input").count():
-        g.locator(".modal-body input").first.hover(); g.wait_for_timeout(300)
-        check("курсор: над полем вводу — рука", hand())
-        g.locator(".modal-body .segmented label").nth(1).hover(); g.wait_for_timeout(300)
-        check("курсор: над вкладкою-перемикачем — рука", hand())
+        check("курсор: у полі вводу — текстовий", cur(".modal-body input") == "text", cur(".modal-body input"))
+        check("курсор: над вкладкою-перемикачем — рука", "pointer.svg" in cur(".modal-body .segmented label"), cur(".modal-body .segmented label"))
     g.keyboard.press("Escape"); g.wait_for_timeout(300)
-    check("курсор: поверх усього", g.locator(".inv-cursor").evaluate("e => getComputedStyle(e).zIndex") == "2147483647")
+    # Перехід між сторінками: спінер вмикається по кліку і зникає, коли змінився шлях
     saw = g.evaluate("""() => new Promise((done) => {
-      const dot = document.querySelector('.inv-cursor-dot');
-      const mo = new MutationObserver(() => { if (dot.classList.contains('is-loading')) { mo.disconnect(); done(true); } });
-      mo.observe(dot, { attributes: true });
+      const root = document.documentElement;
+      let on = false;
+      const mo = new MutationObserver((list) => { if (list.some((m) => (m.oldValue || '').includes('is-loading') || root.classList.contains('is-loading'))) on = true; });
+      mo.observe(root, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
       document.querySelector('.s-nav a[href="/prices"]').click();
-      setTimeout(() => { mo.disconnect(); done(false); }, 2000);
+      setTimeout(() => { mo.disconnect(); done(on && !root.classList.contains('is-loading')); }, 800);
     })""")
-    check("курсор: пульсує під час переходу між сторінками", saw)
+    check("курсор: спінер під час переходу між сторінками і зникає після", saw)
+    tc = b.new_context(viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
+    tp = tc.new_page(); tp.goto(BASE + "/"); tp.wait_for_load_state("networkidle")
+    check("курсор: на телефоні — не змінюється", "cursors/" not in tp.evaluate("getComputedStyle(document.body).cursor + getComputedStyle(document.querySelector('a')).cursor"))
+    tc.close()
     g.go_back(); g.wait_for_load_state("networkidle")
     g.mouse.wheel(0, 600); g.wait_for_timeout(200)
     check("повзунок зʼявляється під час гортання", "is-on" in g.locator(".s-scroll").get_attribute("class"))
@@ -150,7 +135,16 @@ with sync_playwright() as pw:
     demo = g.locator(".cx-demo")
     demo.locator(".cx-code").fill('name = "Тарас"\nprint("Привіт,", name)\nprint(sum(range(5)))')
     demo.get_by_role("button", name="Запустити ▶").click()
+    g.wait_for_timeout(300)
+    frames = g.evaluate("""() => new Promise((done) => {
+      const seen = new Set(); const root = document.documentElement;
+      const t = setInterval(() => { seen.add(root.style.getPropertyValue('--loading-cursor')); }, 30);
+      setTimeout(() => { clearInterval(t); done({ loading: root.classList.contains('is-loading'), n: seen.size,
+        over: getComputedStyle(document.querySelector('.cx-demo button')).cursor }); }, 500);
+    })""")
+    check("курсор: поки Python вантажиться — крутиться спінер, і над кнопками теж", frames["loading"] and frames["n"] >= 3 and "spinner-" in frames["over"], str(frames))
     expect(demo.locator(".cx-out")).to_contain_text("Привіт, Тарас", timeout=60000)
+    check("курсор: після виконання спінер зник", not g.evaluate("document.documentElement.classList.contains('is-loading')"))
     check("Python виконав код у браузері", "10" in demo.locator(".cx-out").inner_text())
     demo.locator(".cx-code").fill("print(1/0)")
     demo.get_by_role("button", name="Запустити ▶").click()

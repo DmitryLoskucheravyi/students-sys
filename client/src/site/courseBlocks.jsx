@@ -15,7 +15,8 @@ import { SITE_DIRECTIONS, courseLength, lessonsLabel, monthsLabel } from './dire
 import { directionPath } from './seo.js';
 import { useLead } from './ctx.js';
 import { Reveal, prefersCalm } from './motion.jsx';
-import { useCursor } from './cursor.jsx';
+import { useLoadingCursor } from '../hooks/useLoadingCursor.js';
+import { startLoadingCursor } from '../lib/loadingCursor.js';
 import { COURSE_MARK, Decor, DECOR } from './decor.jsx';
 import { BlocksDemo } from './scratchDemo.jsx';
 
@@ -72,13 +73,7 @@ function PythonDemo({ demo }) {
   const ready = useRef(false);
   useEffect(() => () => { worker.current?.terminate(); clearTimeout(timer.current); }, []);
   // Поки Python вантажиться чи виконує код — курсор показує завантаження
-  const { setLoading } = useCursor();
-  const working = state.phase !== 'idle';
-  useEffect(() => {
-    if (!working) return undefined;
-    setLoading(true);
-    return () => setLoading(false);
-  }, [working, setLoading]);
+  useLoadingCursor(state.phase !== 'idle');
 
   const run = () => {
     clearTimeout(timer.current);
@@ -287,10 +282,9 @@ function TypingDemo({ demo }) {
 function ApiDemo({ demo }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { setLoading } = useCursor();
   const send = async () => {
     setBusy(true);
-    setLoading(true);
+    const stopLoading = startLoadingCursor();
     const t0 = performance.now();
     try {
       const r = await fetch(demo.endpoint);
@@ -300,7 +294,7 @@ function ApiDemo({ demo }) {
       setRes({ status: 0, ms: Math.round(performance.now() - t0), body: { error: 'Немає звʼязку із сервером' } });
     } finally {
       setBusy(false);
-      setLoading(false);
+      stopLoading();
     }
   };
   return (
