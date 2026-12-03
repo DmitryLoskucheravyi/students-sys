@@ -59,7 +59,7 @@ function Hero() {
           <Decor icons={DECOR.hero} />
           <Bits />
           <div className="s-hero-text">
-            <p className="s-chips">{HERO.chips.map((c, k) => <span key={c} className="s-eyebrow">{c}{k < HERO.chips.length - 1 ? ' ' : ''}</span>)}</p>
+            <p className="s-chips">{HERO.chips.map((c) => <span key={c} className="s-eyebrow">{c}</span>)}</p>
             <h1 className="s-hero-title"><HeroTitle text={HERO.title} /></h1>
             <p className="s-lead">{HERO.lead}</p>
           </div>

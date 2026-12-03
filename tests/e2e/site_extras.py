@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     cur = lambda sel: g.locator(sel).first.evaluate("e => getComputedStyle(e).cursor")
     check("курсор: на сторінці — стрілка", "arrow.svg" in g.evaluate("getComputedStyle(document.body).cursor"))
     check("курсор: над текстом — стрілка", "arrow.svg" in cur(".s-trial-lead"), cur(".s-trial-lead"))
-    check("курсор: над іконкою — стрілка", "arrow.svg" in cur(".s-trial-ico"), cur(".s-trial-ico"))
+    check("курсор: над іконкою — стрілка", "arrow.svg" in cur(".s-trial-notes .s-trial-ico"), cur(".s-trial-notes .s-trial-ico"))
     check("курсор: над кнопкою — рука", "pointer.svg" in cur(".s-head-cta"), cur(".s-head-cta"))
     check("курсор: над посиланням — рука", "pointer.svg" in cur(".s-nav a"), cur(".s-nav a"))
     g.locator(".s-head-cta").click(); g.wait_for_timeout(400)

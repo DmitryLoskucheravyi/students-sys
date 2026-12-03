@@ -1,10 +1,10 @@
 /* Спільні частини сторінок сайту: заголовки секцій, слайдер, картки курсів, проєктів, відгуків, квитки, заклик. */
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CourseIcon, themeClass } from '../courseLook.jsx';
 import { lessonsWord, money } from '../fmt.js';
 import { Button, IconButton } from '../ui.jsx';
-import { IconClock, IconExternal, IconLeft, IconLesson, IconPeople, IconPhone, IconQuote, IconRight, IconSpark, IconTick, IconUser } from '../icons.jsx';
+import { IconExternal, IconLeft, IconLesson, IconPeople, IconPhone, IconQuote, IconRight, IconSpark, IconTick, IconUser } from '../icons.jsx';
 import { CTA, GIFT, TRIAL } from './content.js';
 import { reviewCourse } from './directions.js';
 import { SeoSinkCtx, prettyPhone, telHref, useLead, useSite } from './ctx.js';
@@ -293,40 +293,121 @@ export function CtaBand({ title = CTA.title, text = CTA.text, note }) {
 
 /* ───────── Пробне заняття ───────── */
 
-const TRIAL_ICON = { clock: IconClock, teacher: IconUser, game: IconSpark, advice: IconTick, parents: IconPeople, prepare: IconLesson };
+const TRIAL_ICON = { teacher: IconUser, game: IconSpark, advice: IconTick, parents: IconPeople, prepare: IconLesson };
+const TRIAL_LOOP_MS = 15000;  // повне коло циферблата (45 хвилин) в автопоказі
+const TRIAL_IDLE_MS = 7000;   // після кліку на етап автопоказ продовжується через стільки
 
-/** Що буде на пробному занятті: тривалість, хто веде, що зробить дитина, що отримають батьки. */
-/** Пробне заняття: заголовок і кнопка по центру, навколо — розкидані картки під кутом (у 3D), що злітаються при появі. */
-/** Товщина картки-цеглинки: шари тієї ж заокругленої форми, складені вглиб */
-const BRICK_LAYERS = Array.from({ length: 10 }, (_, i) => i + 1);
+/** Межі етапів на циферблаті: [від, до] у частках кола. */
+const TRIAL_ARCS = TRIAL.steps.reduce((acc, s) => [...acc, [acc.at(-1)?.[1] ?? 0, (acc.at(-1)?.[1] ?? 0) + s.share]], []);
+const stepAt = (t) => Math.max(0, TRIAL_ARCS.findIndex(([a, b]) => t >= a && t < b));
 
+/**
+ * Стрілка циферблата: сама біжить по колу, поки секцію видно; вибір етапу переводить її на середину етапу.
+ * Повертає активний етап, хвилину і вибір. Кут стрілки пишеться в --t прямо в DOM (без перерендеру щокадру).
+ */
+function useTrialClock(box) {
+  const [step, setStep] = useState(0);
+  const [minute, setMinute] = useState(0);
+  const t = useRef(0);
+  const idleUntil = useRef(0);
+  const apply = useCallback((v) => {
+    t.current = v;
+    box.current?.style.setProperty('--t', String(v));
+    setStep(stepAt(v));
+    setMinute(Math.floor(v * TRIAL.minutes));
+  }, [box]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || prefersCalm() || typeof IntersectionObserver === 'undefined') return undefined;
+    let raf = 0;
+    let last = 0;
+    const tick = (now) => {
+      const dt = last ? now - last : 0;
+      last = now;
+      if (now > idleUntil.current && !document.hidden) apply((t.current + dt / TRIAL_LOOP_MS) % 1);
+      raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf); last = 0;
+      if (e.isIntersecting) raf = requestAnimationFrame(tick);
+    }, { threshold: 0.3 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [box, apply]);
+  const choose = (i) => {
+    idleUntil.current = performance.now() + TRIAL_IDLE_MS;
+    box.current?.classList.add('is-jump');
+    apply((TRIAL_ARCS[i][0] + TRIAL_ARCS[i][1]) / 2);
+    setTimeout(() => box.current?.classList.remove('is-jump'), 500);
+  };
+  return { step, minute, choose };
+}
+
+/** Циферблат 45 хвилин: кольорові дуги етапів, поділки, стрілка й хвилина в центрі. */
+function TrialDial({ step, minute }) {
+  const R = 80;
+  return (
+    <svg className="s-dial" viewBox="0 0 200 200" aria-hidden="true">
+      <circle className="s-dial-track" cx="100" cy="100" r={R} />
+      {TRIAL_ARCS.map(([a, b], i) => (
+        <circle key={i} className={`s-dial-arc is-a${i} ${i === step ? 'is-on' : ''}`} cx="100" cy="100" r={R} pathLength="100"
+          strokeDasharray={`${(b - a) * 100 - 1.6} 100`} strokeDashoffset={-a * 100 - 0.8} />
+      ))}
+      {Array.from({ length: 9 }, (_, i) => (
+        <line key={i} className="s-dial-tick" x1="100" y1="34" x2="100" y2={i % 3 ? 40 : 44} transform={`rotate(${i * 40} 100 100)`} />
+      ))}
+      <g className="s-dial-hand"><circle cx="100" cy={100 - R} r="11" /></g>
+      <text className="s-dial-min" x="100" y="104" textAnchor="middle">{minute}</text>
+      <text className="s-dial-of" x="100" y="126" textAnchor="middle">хв з {TRIAL.minutes}</text>
+    </svg>
+  );
+}
+
+/** Пробне заняття: ліворуч запрошення й кнопка, праворуч — інтерактивний циферблат 45 хвилин з етапами. */
 export function TrialBlock() {
   const lead = useLead();
-  const [ref, seen] = useSeenOnce({ threshold: 0.2 });
-  const [armed, setArmed] = useState(false); // до гідрації картки видно одразу (HTML без JS)
-  useEffect(() => setArmed(true), []);
+  const clock = useRef(null);
+  const { step, minute, choose } = useTrialClock(clock);
   return (
-    <section ref={ref} className={`s-wrap s-sec s-trial ${armed && !seen ? 'is-wait' : ''}`} aria-labelledby="s-trial-title">
-      <div className="s-trial-room" aria-hidden="true"><i /><i /><i /><i /><b /><b /><b /></div>
-      <div className="s-trial-head">
-        <p className="s-trial-badge">Безкоштовно</p>
-        <h2 id="s-trial-title">{TRIAL.title}</h2>
-        <p className="s-trial-lead">{TRIAL.lead}</p>
-        <Button className="s-big" onClick={() => lead('Пробне заняття')}>Записатись на пробне</Button>
+    <section className="s-wrap s-sec" aria-labelledby="s-trial-title">
+      <div className="s-trial">
+        <div className="s-trial-info">
+          <p className="s-trial-badge">Безкоштовно</p>
+          <h2 id="s-trial-title">{TRIAL.title}</h2>
+          <p className="s-trial-lead">{TRIAL.lead}</p>
+          <ul className="s-trial-meta">{TRIAL.meta.map((m) => <li key={m}>{m}</li>)}</ul>
+          <Button className="s-big s-trial-cta" onClick={() => lead('Пробне заняття')}>Записатись на пробне</Button>
+        </div>
+        <div className="s-trial-clock" ref={clock} style={{ '--t': 0 }}>
+          <TrialDial step={step} minute={minute} />
+          <div className="s-trial-steps" role="tablist" aria-label="Як мине пробне заняття">
+            {TRIAL.steps.map((s, i) => {
+              const Icon = TRIAL_ICON[s.icon];
+              return (
+                <button key={s.title} type="button" role="tab" aria-selected={i === step}
+                  className={`s-trial-step is-a${i} ${i === step ? 'is-on' : ''}`} onClick={() => choose(i)}>
+                  <span className="s-trial-ico" aria-hidden="true"><Icon size={20} /></span>
+                  <small>{s.when}</small>
+                  <b>{s.title}</b>
+                  <span className="s-trial-step-text"><span>{s.text}</span></span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <ul className="s-trial-notes">
+          {TRIAL.notes.map((n) => {
+            const Icon = TRIAL_ICON[n.icon];
+            return (
+              <li key={n.title}>
+                <span className="s-trial-ico" aria-hidden="true"><Icon size={20} /></span>
+                <b>{n.title}</b>
+                <span>{n.text}</span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul className="s-trial-facts">
-        {TRIAL.facts.map((f, i) => {
-          const Icon = TRIAL_ICON[f.icon];
-          return (
-            <li key={f.title} className={`is-p${i + 1}`}>
-              <span className="s-brick" aria-hidden="true">{BRICK_LAYERS.map((z) => <i key={z} style={{ '--z': z }} />)}</span>
-              <span className="s-trial-ico" aria-hidden="true"><Icon size={22} /></span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
