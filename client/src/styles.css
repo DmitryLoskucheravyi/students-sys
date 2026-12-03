@@ -28,11 +28,16 @@
   --ia: var(--red);
   --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
   --nav-h: 62px;
+  /* Стани: «успіх» (тло, текст, насичений) і «увага» (текст) */
+  --ok-bg: #e3f5e8;
+  --ok-ink: #1d6b37;
+  --ok: #1e8a4c;
+  --warn-ink: #9a5200;
   /* Пастельні плашки залишку занять: багато, менше половини, майже скінчився */
-  --left-ok-bg: #e3f5e8;
-  --left-ok-ink: #1d6b37;
+  --left-ok-bg: var(--ok-bg);
+  --left-ok-ink: var(--ok-ink);
   --left-mid-bg: #fff0dc;
-  --left-mid-ink: #9a5200;
+  --left-mid-ink: var(--warn-ink);
   --left-low-bg: #fde7e9;
   --left-low-ink: #b3132b;
 }
@@ -58,10 +63,14 @@
   --chart-bar: #9d8bff;
   --ok-soft: #242830;
   --shadow: 0 18px 50px -14px rgb(0 0 0 / 0.7);
-  --left-ok-bg: #12301f;
-  --left-ok-ink: #7fdba0;
+  --ok-bg: #12301f;
+  --ok-ink: #7fdba0;
+  --ok: #7fdba0;
+  --warn-ink: #ffc56e;
+  --left-ok-bg: var(--ok-bg);
+  --left-ok-ink: var(--ok-ink);
   --left-mid-bg: #33260f;
-  --left-mid-ink: #ffc56e;
+  --left-mid-ink: var(--warn-ink);
   --left-low-bg: #3a1c25;
   --left-low-ink: #ff9aa9;
 }
@@ -321,6 +330,7 @@ img { display: block; max-width: 100%; }
 .option.is-active { background: var(--red-soft); }
 .option.is-selected { color: var(--red); font-weight: 600; }
 .option-clear { color: var(--muted); }
+.option:focus-visible { outline-offset: -2px; }
 .option-empty { padding: 10px; color: var(--muted); }
 .option-ico { flex: none; display: inline-flex; }
 .option-ico + span { flex: 1; min-width: 0; }

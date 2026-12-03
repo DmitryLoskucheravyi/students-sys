@@ -306,7 +306,7 @@ function ApiDemo({ demo }) {
       <pre className="cx-out" aria-live="polite">
         {busy && 'Чекаємо відповідь… (якщо сервер спав, перший раз це кілька секунд)'}
         {!busy && !res && 'Відповідь сервера зʼявиться тут.'}
-        {!busy && res && <><span className="cx-status">{res.status || 'помилка'} • {res.ms} мс</span>{'\n'}{JSON.stringify(res.body, null, 2)}</>}
+        {!busy && res && <><span className="cx-status">{res.status || 'помилка'}, {res.ms} мс</span>{'\n'}{JSON.stringify(res.body, null, 2)}</>}
       </pre>
     </div>
   );

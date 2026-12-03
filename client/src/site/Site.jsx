@@ -20,7 +20,8 @@ import { ArticlePage, BlogPage } from './blog.jsx';
 import { OverlayScrollbar } from './chrome.jsx';
 import { CursorRoot } from './cursor.jsx';
 import { SITE_DIRECTIONS } from './directions.js';
-import '@fontsource-variable/nunito';
+import '@fontsource-variable/rubik';
+import './fonts.css';
 import './themes.css';
 import './site.css';
 

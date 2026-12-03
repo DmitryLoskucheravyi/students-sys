@@ -21,7 +21,7 @@ const MUTED = '#6a6585';
 export const TEXT = {
   uk: {
     title: 'СЕРТИФІКАТ',
-    level: (l) => `РІВЕНЬ · ${l.toUpperCase()}`,
+    level: (l) => `РІВЕНЬ: ${l.toUpperCase()}`,
     certify: 'засвідчує, що',
     done: (gender) => `успішно ${gender === 'm' ? 'завершив' : 'завершила'} навчання за програмою`,
     course: (c) => `«${c}»`,
@@ -30,7 +30,7 @@ export const TEXT = {
   },
   en: {
     title: 'CERTIFICATE',
-    level: (l) => `LEVEL · ${l.toUpperCase()}`,
+    level: (l) => `LEVEL: ${l.toUpperCase()}`,
     certify: 'this is to certify that',
     done: () => 'has successfully completed the program',
     course: (c) => `“${c}”`,

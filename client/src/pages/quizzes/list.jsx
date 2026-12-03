@@ -1,5 +1,5 @@
 /* Списки тестів: учня на сторінці завдань, менеджера з модерацією, вчителя з його тестами. */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, useData } from '../../api.js';
 import { Button, Empty, ErrorNote, IconButton, Input, LateTag, Loader, Modal, Popover, Status, useAction, useUI } from '../../ui.jsx';
@@ -28,11 +28,23 @@ export function QuizState({ a }) {
 /** Стан модерації тесту вчителя. */
 export const QUIZ_STATUS = { approved: ['completed', 'Схвалено'], pending: ['warn', 'На модерації'], rejected: ['cancelled', 'Відхилено'] };
 
+/** Пункт меню з клавіатури: Enter або пробіл — як клік. */
+const menuKey = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+
 /** Перекласти тест у папку: меню з папками, «Без папки» і «Нова папка…». */
 function MoveMenu({ quiz, folders, onMove, onNewFolder }) {
   const anchor = useRef(null);
   const [open, setOpen] = useState(false);
   const pick = (folderId) => { setOpen(false); onMove(quiz, folderId); };
+  const newFolder = () => { setOpen(false); onNewFolder(quiz); };
+  const menu = useRef(null);
+  // Меню відкрилось — фокус на перший пункт, щоб із клавіатури можна було одразу вибрати
+  // (кадр пізніше: Popover спершу прихований, доки не стане на місце, а прихований елемент фокус не бере)
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => menu.current?.querySelector('[role=menuitem]')?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open]);
   return (
     <>
       <IconButton ref={anchor} label={`Перекласти «${quiz.title}» в папку`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -40,12 +52,12 @@ function MoveMenu({ quiz, folders, onMove, onNewFolder }) {
       </IconButton>
       {open && (
         <Popover anchor={anchor} onClose={() => setOpen(false)} width={240}>
-          <ul className="options" role="menu" aria-label="Перекласти в папку">
-            {quiz.folder_id && <li role="menuitem" className="option option-clear" onClick={() => pick(null)}>Без папки</li>}
+          <ul ref={menu} className="options" role="menu" aria-label="Перекласти в папку">
+            {quiz.folder_id && <li role="menuitem" tabIndex={0} className="option option-clear" onClick={() => pick(null)} onKeyDown={menuKey(() => pick(null))}>Без папки</li>}
             {folders.filter((f) => f.id !== quiz.folder_id).map((f) => (
-              <li key={f.id} role="menuitem" className="option" onClick={() => pick(f.id)}><span><IconFolder size={16} /> {f.name}</span></li>
+              <li key={f.id} role="menuitem" tabIndex={0} className="option" onClick={() => pick(f.id)} onKeyDown={menuKey(() => pick(f.id))}><span><IconFolder size={16} /> {f.name}</span></li>
             ))}
-            <li role="menuitem" className="option" onClick={() => { setOpen(false); onNewFolder(quiz); }}><span><IconPlus size={16} /> Нова папка…</span></li>
+            <li role="menuitem" tabIndex={0} className="option" onClick={newFolder} onKeyDown={menuKey(newFolder)}><span><IconPlus size={16} /> Нова папка…</span></li>
           </ul>
         </Popover>
       )}

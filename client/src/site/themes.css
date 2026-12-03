@@ -7,12 +7,15 @@
  *   --dark      темні секції й вікна;  --on-dark — текст на них;  --tint — колір тіней
  *   --hl        акцент на заливці;  --hl-dark — акцент на темному;  --ch-light — тло світлої кольорової секції
  *   --trial / --on-trial  зелена плашка «Перше пробне заняття безкоштовно»
+ *   --code-*  темні вікна з кодом і терміналом (тло, текст, сигнал, теплий і зелений підсвіт);  --star / --on-star  жовта зірка й наліпка
+ *   стани --ok-bg / --ok-ink / --ok / --warn-ink — спільні з кабінетом, у styles.css
  */
 :root {
   --red: #2f2172; --red-fill: #2f2172; --red-hover: #241859; --red-soft: #efebff; --on-red: #fff;
   --ink: #17151e; --muted: #615d6e; --wash: #f5f0e9; --line: #e7e1d8; --grid: #efeae3; --grid-strong: #ddd5ca; --road-bed: #e4ddd3; --ok-soft: #f1ece5;
   --ch-light: #ece6ff; --dark: #17151e; --on-dark: #f5f0e9; --hl: #ff813e; --hl-dark: #9879ff; --tint: #17151e;
   --trial: #4dff88; --on-trial: #053d1d;
+  --code-bg: #1b1724; --code-ink: var(--on-dark); --code-signal: var(--trial); --code-warm: #ffd479; --code-ok: #86efac; --star: #ffd43b; --on-star: #1d1733;
 
   --fill-light: color-mix(in srgb, var(--red-fill) 78%, #fff);
   --fill-deep: color-mix(in srgb, var(--red-fill) 76%, #000);
@@ -21,6 +24,9 @@
   --dark-3: color-mix(in srgb, var(--dark) 84%, #fff);
   --rail: var(--red-fill); --rail-deep: var(--red-hover); --chart-bar: var(--red-fill);
   --hl-fill: var(--hl);
+  /* Шрифти сайту (кабінет лишається на Unbounded + Onest): заголовки — Rubik Mono One (fonts.css), текст — Rubik */
+  --display: 'BS Display', 'Arial Black', sans-serif;
+  --body: 'Rubik Variable', system-ui, sans-serif;
   --shadow: 0 18px 50px -14px color-mix(in srgb, var(--tint) 28%, transparent);
 }
 
