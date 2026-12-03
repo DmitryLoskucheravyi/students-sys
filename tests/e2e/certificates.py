@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     check("скачано PDF і PNG", set(files) == {".pdf", ".png"}, str(files))
     check("назва файлу з іменем", files[".pdf"][1] == "Сертифікат Тарас Шевченко.pdf", files[".pdf"][1])
     txt = pdf_text(files[".pdf"][0])
-    for part in ["СЕРТИФІКАТ", "РІВЕНЬ · SENIOR", "засвідчує, що", "Тарас Шевченко", "успішно завершив навчання за програмою", "«Frontend PRO»", "№ BSS-2026-0147", "Лоскучерявий Дмитро Віталійович", "директор школи"]:
+    for part in ["СЕРТИФІКАТ", "РІВЕНЬ: SENIOR", "засвідчує, що", "Тарас Шевченко", "успішно завершив навчання за програмою", "«Frontend PRO»", "№ BSS-2026-0147", "Лоскучерявий Дмитро Віталійович", "директор школи"]:
         check(f"PDF: «{part}»", has(txt, part), txt.replace("\n", " | ")[:200])
     check("PDF векторний: текст справжній, не картинка", len(pymupdf.open(files[".pdf"][0])[0].get_images()) <= 1)
     w, h = png_size(files[".png"][0])
@@ -103,7 +103,7 @@ with sync_playwright() as pw:
     painted(p)
     files = issue(p, "cert-en")
     txt = pdf_text(files[".pdf"][0])
-    for part in ["CERTIFICATE", "LEVEL · MIDDLE", "this is to certify that", "Taras Shevchenko", "has successfully completed the program", "“Frontend PRO”", "Dmytro Loskucheriavyi", "School Director"]:
+    for part in ["CERTIFICATE", "LEVEL: MIDDLE", "this is to certify that", "Taras Shevchenko", "has successfully completed the program", "“Frontend PRO”", "Dmytro Loskucheriavyi", "School Director"]:
         check(f"EN PDF: «{part}»", has(txt, part), txt.replace("\n", " | ")[:200])
     check("EN: жодної кирилиці", not any("Ѐ" <= ch <= "ӿ" for ch in txt), txt[:120])
     p.locator(".cert-preview").screenshot(path=str(OUT / "cert-preview-en.png"))
