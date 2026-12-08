@@ -295,8 +295,9 @@
 .s-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
 .s-steps li { position: relative; display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; align-items: center; padding: 16px; border-radius: 20px; background: var(--wash); }
 .s-step-n { grid-row: span 2; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--red-fill); color: var(--on-red); font: 800 22px/1 var(--display); }
-.s-steps h3 { font: 700 17px/1.25 var(--display); letter-spacing: -0.03em; }
-.s-steps p { color: var(--muted); font-size: 14.5px; }
+/* Заголовки кроків — шрифтом тексту (Rubik 600): моноширинний заголовковий на такому розмірі читається погано, а тоншим він не буває */
+.s-steps h3 { font: 600 20px/1.25 var(--body); letter-spacing: -0.01em; }
+.s-steps p { color: var(--muted); font-size: 16px; line-height: 1.45; }
 
 /* Заклик із «або» */
 .s-cta {
