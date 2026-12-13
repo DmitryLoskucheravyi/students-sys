@@ -425,12 +425,13 @@ img { display: block; max-width: 100%; }
 /*
  * BE встає: обертається на -90° навколо лівого верхнього кута, збільшується до висоти Smart+School
  * і зсувається вниз. Обгортка водночас звужується від'ємним відступом, і Smart School під'їжджає ближче.
- * --be-w ширина BE у рядок, --be-s масштаб під висоту великих літер двох рядків. Заміряно для Unbounded.
+ * --be-s масштаб, --be-x і --be-y зсув, --be-room відступ праворуч. Значення тут заміряні для Unbounded;
+ * BsLogo.jsx перемірює контури букв у шрифті, що реально стоїть, і ставить свої на .bs-logo.
  */
-.bs-be { --be-w: 1.608em; --be-s: 1.17; --be-trim: 0.15em; display: inline-flex; flex: none;
-  margin-right: calc(var(--be-s) * 1em - var(--be-w) - var(--be-trim) - 0.15em);
+.bs-logo { --be-s: 1.17; --be-x: -0.15em; --be-y: 1.94em; --be-room: -0.738em; }
+.bs-be { display: inline-flex; flex: none; margin-right: var(--be-room);
   animation: bs-be-room 0.9s 1.3s var(--ease-turn) both; }
-.bs-be-in { transform-origin: 0 0; transform: translate(calc(var(--be-trim) * -1), 1.94em) rotate(-90deg) scale(var(--be-s));
+.bs-be-in { transform-origin: 0 0; transform: translate(var(--be-x), var(--be-y)) rotate(-90deg) scale(var(--be-s));
   animation: bs-turn 0.9s 1.3s var(--ease-turn) both; }
 @keyframes bs-be-room { from { margin-right: 0; } }
 @keyframes bs-turn { from { transform: none; } }
