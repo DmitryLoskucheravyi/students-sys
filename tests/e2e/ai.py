@@ -86,6 +86,8 @@ with sync_playwright() as pw:
         img = Image.open(io.BytesIO(p.screenshot(clip={"x": art["x"], "y": art["y"], "width": art["width"], "height": art["height"] * top_part}))).convert("RGB")
         return sum(1 for px in img.getdata() if px[0] > 225 and px[1] > 205 and px[2] > 190)
     p.evaluate("document.querySelector('.bs-logo').style.visibility = 'hidden'")
+    # Взимку на вході сніг і бурульки: вони теж світлі, а рахуємо лише пікселі книги
+    p.add_style_tag(content=".snow, .icicles { display: none !important; }")
     p.evaluate("document.querySelector('.book3d').bookSeek(0.5)")
     check("посередині книга розгорнута й видна", p.get_attribute(".book3d", "data-phase") == "open" and light_in(0.7) > 3000, str(light_in(0.7)))
     p.locator(".login-art").screenshot(path=str(OUT / "book-open.png"))
@@ -105,6 +107,8 @@ with sync_playwright() as pw:
     p.wait_for_timeout(1500)
     art = p.locator(".login-art").bounding_box()
     p.evaluate("document.querySelector('.bs-logo').style.visibility = 'hidden'")
+    # Взимку на вході сніг і бурульки: вони теж світлі, а рахуємо лише пікселі книги
+    p.add_style_tag(content=".snow, .icicles { display: none !important; }")
     img = Image.open(io.BytesIO(p.screenshot(clip={"x": art["x"] + art["width"] / 2, "y": art["y"], "width": art["width"] / 2, "height": art["height"] / 2}))).convert("RGB")
     lit = sum(1 for px in img.getdata() if px[0] > 225 and px[1] > 205 and px[2] > 190)
     check("без анімацій книга спокійно лежить угорі праворуч", p.get_attribute(".book3d", "data-phase") == "still" and lit > 2000, str(lit))
