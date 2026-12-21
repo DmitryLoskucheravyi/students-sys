@@ -1193,6 +1193,9 @@ button.stop:active { transform: scale(0.94); }
 
 }
 
+/* Плиток сім: остання займає весь рядок */
+.stat-tiles > .stat-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 /* Лише для миші: на тачскрінах hover залипає після дотику */
 @media (hover: hover) and (pointer: fine) {
   .for-pointer { display: block; }

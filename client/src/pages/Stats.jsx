@@ -82,6 +82,7 @@ export default function Stats() {
             <Tile label="Скасовано" value={s.sessions.cancelled} note={`${pct(s.sessions.cancelled, s.sessions.completed + s.sessions.cancelled)} від закритих`} />
             <Tile label="Відвідуваність" value={pct(s.attendance.present, s.attendance.marked)} note={`${s.attendance.present} із ${s.attendance.marked} відміток`} />
             <Tile label="Передплачено зараз" value={money(s.prepaid.amount)} note={`${s.prepaid.lessons} уроків на ${s.prepaid.subscriptions} абонементах`} />
+            <Tile label="Згоріло" value={money(s.burned.amount)} note={s.burned.lessons ? `невикористаних уроків: ${s.burned.lessons}` : 'усі уроки використано вчасно'} />
           </section>
 
           <section className="stats-section">
@@ -90,13 +91,13 @@ export default function Stats() {
             <div className="table-wrap">
               <table className="stats-table">
                 <thead>
-                  <tr><th>Місяць</th><th>Продано</th><th>Відпрацьовано</th><th>Проведено</th><th>Скасовано</th></tr>
+                  <tr><th>Місяць</th><th>Продано</th><th>Відпрацьовано</th><th>Згоріло</th><th>Проведено</th><th>Скасовано</th></tr>
                 </thead>
                 <tbody>
                   {[...s.monthly].reverse().map((m) => (
                     <tr key={m.month}>
                       <th scope="row">{monthName(m.month)}</th>
-                      <td>{money(m.sold)}</td><td>{money(m.earned)}</td><td>{m.completed}</td><td>{m.cancelled}</td>
+                      <td>{money(m.sold)}</td><td>{money(m.earned)}</td><td>{money(m.burned)}</td><td>{m.completed}</td><td>{m.cancelled}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -106,7 +107,7 @@ export default function Stats() {
 
           <section className="stats-section">
             <h2>Вчителі за період</h2>
-            {s.teachers.length === 0 ? <p className="muted small">За цей період занять ще не закрито.</p> : (
+            {s.teachers.length === 0 && !s.manual ? <p className="muted small">За цей період занять ще не закрито.</p> : (
               <div className="table-wrap">
                 <table className="stats-table">
                   <thead><tr><th>Вчитель</th><th>Проведено</th><th>Скасовано</th><th>Відпрацьовано</th></tr></thead>
@@ -114,13 +115,14 @@ export default function Stats() {
                     {s.teachers.map((t) => (
                       <tr key={t.name}><th scope="row">{t.name}</th><td>{t.completed}</td><td>{t.cancelled}</td><td>{money(t.earned)}</td></tr>
                     ))}
+                    {s.manual > 0 && <tr><th scope="row">Списано вручну</th><td>—</td><td>—</td><td>{money(s.manual)}</td></tr>}
                   </tbody>
                 </table>
               </div>
             )}
           </section>
           <p className="muted small stats-note">
-            «Продано»: вартість абонементів, виданих за період, за ціною в момент видачі. «Відпрацьовано»: списане за проведені заняття та вручну. «Передплачено»: уроки, за які вже заплатили, але ще не провели.
+            «Продано»: вартість абонементів, виданих за період, за ціною в момент видачі. «Відпрацьовано»: списане за проведені заняття та вручну. «Передплачено»: уроки, за які вже заплатили, але ще не провели. «Згоріло»: уроки, що лишились на абонементах, термін яких вийшов за період; закриті вручну абонементи не враховано.
           </p>
         </>
       )}

@@ -241,6 +241,28 @@ with sync_playwright() as pw:
     check("проведено +1, скасовано +1", after["sessions"]["completed"] - before["sessions"]["completed"] == 1 and after["sessions"]["cancelled"] - before["sessions"]["cancelled"] == 1, str(after["sessions"]))
     check("відвідуваність: 1 із 2 відміток", after["attendance"]["present"] - before["attendance"]["present"] == 1 and after["attendance"]["marked"] - before["attendance"]["marked"] == 2)
     check("передплачено: 3 уроки по 200 ₴ на новому абонементі", after["prepaid"]["amount"] - before["prepaid"]["amount"] == 600, str(after["prepaid"]))
+    # Плитки й таблиця збігаються: скасоване наперед у підсумок «по сьогодні» не входить
+    month_url = f"/stats?from={str(today)[:7]}-01&to={today}"
+    m_before = api(mc, "GET", month_url).json()
+    same = lambda s: all(s["monthly"][-1][k] == v for k, v in {"sold": s["sold"]["amount"], "earned": s["earned"]["amount"], "burned": s["burned"]["amount"], "completed": s["sessions"]["completed"], "cancelled": s["sessions"]["cancelled"]}.items())
+    soon = now.date() + dt.timedelta(days=1)
+    fs_ = api(mc, "POST", "/schedules", data={"lesson_id": other, "kind": "once", "date": str(soon), "time": "17:00"}).json()
+    api(mc, "POST", f"/sessions/{fs_['session_id']}/cancel", data={"reason": "наперед"})
+    m_after = api(mc, "GET", month_url).json()
+    check("скасоване наперед не збільшує місяць", m_after["monthly"][-1]["cancelled"] == m_before["monthly"][-1]["cancelled"], str(m_after["monthly"][-1]))
+    check("поточний місяць у таблиці дорівнює плиткам", same(m_after), str(m_after))
+    # Згоріло: прострочений абонемент із невикористаними уроками; закритий вручну не рахується
+    gone = now.date() - dt.timedelta(days=1)
+    gone_url = f"/stats?from={gone}&to={gone}"
+    b0 = api(mc, "GET", gone_url).json()
+    old = api(mc, "POST", "/subscriptions", data={"student_id": ann, "plan_id": plan, "starts_on": str(gone - dt.timedelta(days=9)), "expires_on": str(gone)}).json()
+    b1 = api(mc, "GET", gone_url).json()
+    check("згоріло: 4 уроки на 1000 ₴, у «передплачено» їх немає", b1["burned"]["amount"] - b0["burned"]["amount"] == 1000 and b1["burned"]["lessons"] - b0["burned"]["lessons"] == 4 and b1["prepaid"] == b0["prepaid"], str(b1["burned"]))
+    check("згоріло і в розбивці за місяцями", b1["monthly"][-1]["burned"] - b0["monthly"][-1]["burned"] == 1000)
+    check("згоріле не потрапляє в чужий період", api(mc, "GET", f"/stats?from={today}&to={today}").json()["burned"]["amount"] == after["burned"]["amount"])
+    api(mc, "PATCH", f"/subscriptions/{old['id']}", data={"status": "closed"})
+    check("закритий вручну абонемент не вважається згорілим", api(mc, "GET", gone_url).json()["burned"] == b0["burned"])
+    api(mc, "DELETE", f"/subscriptions/{old['id']}")
     cur_month = [x for x in after["monthly"] if x["month"] == str(today)[:7]]
     check("6 місяців у динаміці, поточний останній", len(after["monthly"]) == 6 and after["monthly"][-1]["month"] == str(today)[:7] and cur_month[0]["sold"] >= 800)
     check("невалідний проміжок відхилено", api(mc, "GET", "/stats?from=2026-05-01&to=2026-01-01").status == 400 and api(mc, "GET", "/stats?from=abc").status == 400)
@@ -321,6 +343,8 @@ with sync_playwright() as pw:
     m.reload(); m.wait_for_load_state("networkidle")
     check("на абонементі використано 2", subs_of()["lessons_used"] == 2)
     stats_after = api(mc, "GET", f"/stats?from={today}&to={today}").json()["earned"]
+    whole = api(mc, "GET", f"/stats?from={today}&to={today}").json()
+    check("вчителі разом із ручними списаннями дають «відпрацьовано»", round(sum(x["earned"] for x in whole["teachers"]) + whole["manual"], 2) == whole["earned"]["amount"] and whole["manual"] > 0, str(whole["manual"]))
     check("статистика: відпрацьовано +600 ₴ і +2 уроки", stats_after["amount"] - stats_before["amount"] == 600 and stats_after["lessons"] - stats_before["lessons"] == 2, str(stats_after))
     m.locator(".sub-row", has_text="Кіра Минула").get_by_role("button", name="Списання").click()
     item = m.locator(".charges li", has_text="Заняття в парку")
@@ -348,7 +372,7 @@ with sync_playwright() as pw:
         c, p = new(b, w, 860, theme); login(p, "manager", "manager123")
         p.goto(f"{APP}/stats"); p.wait_for_selector(".stat-tile")
         check(f"{w}px: статистика без прокрутки вбік", over(p) <= 0, str(over(p)))
-        check(f"{w}px: 6 плиток і 6 стовпчиків", p.locator(".stat-tile").count() == 6 and p.locator(".bar").count() == 6)
+        check(f"{w}px: 7 плиток і 6 стовпчиків", p.locator(".stat-tile").count() == 7 and p.locator(".bar").count() == 6)
         if w < 900:
             # До 360 px шість вкладок вміщуються, на 320 px панель гортається вбік (так задумано).
             fits = p.evaluate(f"""(() => {{ const n = document.querySelector('.rail-nav'), wm = document.querySelector('.wordmark');
