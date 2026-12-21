@@ -5,6 +5,8 @@ import { useAuth, useIsMobile } from '../session.jsx';
 import { Button, Checkbox, DatePicker, Empty, ErrorNote, IconButton, Input, Linkify, Loader, firstUrl, Modal, PageTools, Segmented, Select, Status, TimePicker, Textarea, WeekdayPicker, useAction, useUI } from '../ui.jsx';
 import { Avatar, Faces, Who } from '../avatars.jsx';
 import { IconBan, IconClock, IconClose, IconDown, IconEdit, IconExternal, IconHomework, IconLeft, IconList, IconLesson, IconMove, IconOnce, IconPeople, IconPin, IconPlus, IconRepeat, IconRestore, IconRight, IconTick, IconTicket, IconUp, IconUser } from '../icons.jsx';
+import { Tree } from '../winter.jsx';
+import { season } from '../season.js';
 import { TopicPicker } from './HomeworkTopics.jsx';
 import { WEEKDAYS, addDays, dateTimeShort, mondayOf, money, nowLocal, parseDate, shortDate, time, todayISO, weekTitle, weekdayDayMonth, weekdayOf } from '../fmt.js';
 
@@ -172,6 +174,7 @@ function StudentSummary({ data, onOpen }) {
             <span>{next.title}</span>
           </>
         ) : <strong>Поки немає</strong>}
+        {season().holiday && <Tree />}
       </button>
       <Link to="/subscription" className={`summary-item ${left <= 1 ? 'is-alert' : ''}`}>
         <IconTicket />

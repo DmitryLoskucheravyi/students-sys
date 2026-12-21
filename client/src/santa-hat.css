@@ -1,0 +1,46 @@
+/*
+ * Шапка Санти на логотипі (SantaHat.jsx). Малюнок 400×330, віддзеркалений: помпон звисає ліворуч, назовні, і не закриває літер.
+ * Хутряний обідок завширшки як BE і сідає на верхній край літер.
+ */
+.hat {
+  --w: calc(var(--be-w, 1em) * 1.62);
+  position: absolute; z-index: 3; pointer-events: none;
+  left: calc(var(--be-left, 0em) - var(--be-w, 1em) * 0.537); top: calc(var(--be-top, 0em) - var(--be-w, 1em) * 1.13);
+  width: var(--w); height: calc(var(--w) * 0.825);
+  transform-origin: 64% 89%; transform: rotate(-7deg); opacity: 0;
+}
+.hat img { display: block; width: 100%; height: 100%; max-width: none; transform: scaleX(-1); }
+.hat.is-falling { opacity: 1; animation: hat-fall 1.15s var(--hat-at, 0.5s) both; }
+/* Падає з розгойдуванням, сплющується від удару, підстрибує і сідає */
+@keyframes hat-fall {
+  0% { opacity: 0; transform: translateY(-4.5em) rotate(24deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  12% { opacity: 1; }
+  45% { opacity: 1; transform: translateY(0) rotate(-12deg); animation-timing-function: ease-out; }
+  54% { transform: translateY(0.05em) rotate(-10deg) scale(1.14, 0.76); animation-timing-function: ease-out; }
+  70% { transform: translateY(-0.28em) rotate(-1deg) scale(0.96, 1.07); animation-timing-function: ease-in; }
+  84% { transform: translateY(0) rotate(-9deg) scale(1.05, 0.93); }
+  100% { transform: rotate(-7deg); }
+}
+
+/* У логотипі, що збирається: BE встає до 2.2 с, School виїжджає до 2.55 с, далі падає шапка */
+.bs-be { position: relative; }
+.bs-logo { --hat-at: 2.5s; }
+.bs-logo.is-foot { --hat-at: 0.4s; }
+
+/* На білому тлі білий обідок і помпон губляться: тонкий контур фірмовим */
+:is(.is-site, .is-corner) .hat img { filter: drop-shadow(0 0 0.6px color-mix(in srgb, var(--red) 75%, transparent)) drop-shadow(0 1px 1px color-mix(in srgb, var(--red) 25%, transparent)); }
+
+/* У панелі кабінету логотип нерухомий */
+.wordmark-hat { position: relative; display: flex; }
+.wordmark-short { position: relative; }
+
+@media (prefers-reduced-motion: reduce) { .hat.is-falling { animation: none; } }
+
+/* Місце над логотипом для шапки */
+.is-holiday .rail-top { padding-top: 8px; }
+@media (min-width: 900px) {
+  .is-holiday .rail-top { padding-top: 0; }
+  .shell.is-holiday .wordmark { padding-top: 20px; }
+}
+/* У малому хедері навіть піксель обідка ховає верх «E» */
+.is-site .hat { margin-top: -0.1em; }

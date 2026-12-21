@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import { Button, Input, PasswordInput } from '../ui.jsx';
 import BsLogo from '../BsLogo.jsx';
 import { mountLiquid } from '../liquid.js';
+import { Icicles, Snow } from '../winter.jsx';
+import { season } from '../season.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -77,6 +79,7 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const formRef = useRef(null);
+  const { winter } = season();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -91,9 +94,11 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <div className="login">
+    <div className={`login ${winter ? 'is-winter' : ''}`}>
+      {winter && <Icicles />}
       <div className="login-art">
         <Bits />
+        {winter && <Snow />}
         <BsLogo />
       </div>
       <Liquid formRef={formRef} />

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import SantaHat from './SantaHat.jsx';
 
 /**
  * Логотип Be Smart School, що збирається при появі: BS, букви виїжджають, BE встає вертикально,
@@ -44,7 +45,7 @@ function measureLogo(el) {
   const em = (v) => `${(v / U).toFixed(4)}em`;
   const vals = [scale, tx, ty, room];
   if (!vals.every(Number.isFinite) || scale <= 0) return null;
-  return { '--be-s': scale.toFixed(4), '--be-x': em(tx), '--be-y': em(ty), '--be-room': em(room) };
+  return { '--be-s': scale.toFixed(4), '--be-x': em(tx), '--be-y': em(ty), '--be-room': em(room), '--be-w': em(inkRight), '--be-top': em(top) };
 }
 
 export default function BsLogo({ className = '' }) {
@@ -66,6 +67,7 @@ export default function BsLogo({ className = '' }) {
     <p ref={ref} className={`bs-logo ${className}`} role="img" aria-label="Be Smart School">
       <span className="bs-be" aria-hidden="true">
         <span className="bs-word bs-be-in"><b>B</b><span className="bs-tail"><span>E</span></span></span>
+        <SantaHat />
       </span>
       <span className="bs-stack" aria-hidden="true">
         <span className="bs-word"><b>S</b><span className="bs-tail"><span>mart</span></span></span>

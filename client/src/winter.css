@@ -1,0 +1,84 @@
+/* Зимовий декор кабінету (winter.jsx). Mobile first, як і styles.css. Усе — під .is-winter, тож поза сезоном нічого не міняється. */
+
+.is-winter {
+  --snow: #ffffff;
+  --flake: #a9c8ee; /* сніжинка на білій сторінці: біла була б невидима */
+  /* Бурульки: плитка 132×21, повторюється вздовж краю */
+  --icicles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='21'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f4f9ff'/%3E%3Cstop offset='.3' stop-color='%23cfe3fa'/%3E%3Cstop offset='1' stop-color='%2386b3e8'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 0H132V4Q126.0 5 122.6 13Q122 13.8 121.4 13Q118.0 5 112 4Q108.4 5 106.6 8Q106 8.8 105.4 8Q103.6 5 100 4Q93.4 5 89.6 19Q89 19.8 88.4 19Q84.6 5 78 4Q73.8 5 71.6 9Q71 9.8 70.4 9Q68.2 5 64 4Q56.8 5 52.6 15Q52 15.8 51.4 15Q47.2 5 40 4Q35.2 5 32.6 7Q32 7.8 31.4 7Q28.8 5 24 4Q16.8 5 12.6 20Q12 20.8 11.4 20Q7.2 5 0 4z'/%3E%3C/svg%3E");
+  /* Сніжна шапка на картці: 110×25, край картки на висоті 7 */
+  --cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 110 25'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23d3e5fa'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' stroke='%239dbfe8' stroke-width='1.3' d='M4 12C0 4 10 1 18 4 26 0 38 0 46 3 56-1 68 0 74 3 84 0 100 1 104 7 108 13 100 15 96 13 94 13 93 19 90 19 87 19 87 12 82 12 76 12 76 15 71 15 66 15 66 12 60 12 55 12 55 22 51 22 47 22 48 12 42 12 36 12 36 16 31 16 26 16 27 12 22 12 18 12 18 18 15 18 12 18 12 13 4 12z'/%3E%3C/svg%3E");
+}
+:root[data-theme='dark'] .is-winter { --flake: #55637c; }
+
+/* ───── Сніг ───── */
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; color: var(--snow); }
+.snow i {
+  position: absolute; top: 0; border-radius: 50%; background: currentColor; opacity: 0.75;
+  animation: snow-fall var(--time) linear infinite; animation-delay: calc(var(--time) * var(--at) * -1);
+}
+.snow .is-star { background: none; }
+.snow svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.snow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes snow-fall {
+  from { transform: translate(0, -16px) rotate(0); }
+  50% { transform: translate(var(--drift), 50cqh) rotate(90deg); }
+  to { transform: translate(0, calc(100cqh + 4px)) rotate(180deg); }
+}
+/* За вмістом сторінки, на її тлі */
+.snow.is-page { position: fixed; z-index: -1; color: var(--flake); }
+.snow.is-page i { opacity: 0.6; }
+
+/* ───── Панель: сніг під меню, бурульки по краю ───── */
+.is-winter .rail { position: relative; }
+.is-winter .rail-top { position: relative; z-index: 1; }
+.icicles { position: absolute; z-index: 2; top: calc(100% - 3px); left: 0; right: 0; height: 21px; background: var(--icicles) repeat-x; pointer-events: none; }
+.is-winter .rail .icicles { z-index: 1; }
+
+/* ───── Шапки на картках: не на всю ширину, через одну з іншого боку ───── */
+.is-winter :is(.summary-next, .summary-item, .stat-tile, .requests, .course-progress, .plans .ticket) { position: relative; }
+.is-winter :is(.summary-next, .summary-item, .stat-tile, .requests, .course-progress, .plans .ticket)::after {
+  content: ''; position: absolute; z-index: 1; top: -7px; left: 12px; width: 110px; height: 25px; background: var(--cap) 0 0 / 100% 100% no-repeat; pointer-events: none;
+}
+.is-winter :is(.summary-item, .stat-tile):nth-child(even)::after,
+.is-winter .plans > :nth-child(even)::after, .is-winter .plans > :nth-child(even) .ticket::after { left: auto; right: 12px; transform: scaleX(-1); }
+.is-winter .stat-tiles .stat-tile::after { top: -10px; }
+/* Квиток обрізає все, що виступає за край: шапка трохи нижче */
+.is-winter .plans .ticket::after { top: -3px; }
+
+/* ───── Ялинка ───── */
+.tree { display: block; width: auto; overflow: visible; pointer-events: none; }
+.tree-light { animation: tree-blink 2.4s calc(var(--k) * -0.7s) ease-in-out infinite; }
+@keyframes tree-blink { 50% { opacity: 0.35; } }
+.rail-tree { display: none; }
+.wordmark .tree { height: 34px; margin: -2px 0 0 4px; }
+@media (max-width: 359.98px) { .wordmark .tree { display: none; } }
+.summary-next .tree { position: absolute; right: 16px; bottom: 6px; height: min(76px, calc(100% - 14px)); }
+
+@media (min-width: 900px) {
+  .is-winter .rail { position: sticky; }
+  .is-winter .rail-nav, .is-winter .rail-foot { position: relative; z-index: 1; }
+  .is-winter .rail .icicles { top: 0; }
+  .wordmark .tree { display: none; }
+  /* Ялинка займає вільне місце під меню; якщо його мало — зменшується, а зовсім без місця ховається */
+  .rail-tree { display: block; flex: 0 1 132px; min-height: 0; margin: 6px 16px 8px 0; container-type: size; pointer-events: none; }
+  .rail-tree .tree { height: 100%; margin: 0 auto; }
+  .shell.is-collapsed .rail-tree { margin-right: 10px; }
+  .shell.is-collapsed .rail-tree .tree { height: min(100%, 92px); }
+}
+@container (max-height: 44px) { .rail-tree .tree { display: none; } }
+
+/* ───── Вхід ───── */
+.login.is-winter .icicles { top: 0; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .snow i { top: calc(var(--at) * 100%); animation: none; }
+  .tree-light { animation: none; }
+}
+
+/* ───── Кнопки: маленька шапка на головних кнопках; інші лишаються чистими ───── */
+.is-winter .btn:is(.btn-primary, .btn-onred) { position: relative; }
+.is-winter .btn:is(.btn-primary, .btn-onred)::after {
+  content: ''; position: absolute; top: -5px; left: 6px; width: 70px; height: 16px; background: var(--cap) 0 0 / 100% 100% no-repeat; pointer-events: none;
+}
+.is-winter .btn-small:is(.btn-primary, .btn-onred)::after { width: 53px; height: 12px; top: -4px; }
+.is-winter .btn-wide::after { left: 14px; }

@@ -10,6 +10,9 @@ import { Loader, UIProvider } from './ui.jsx';
 import { AuthCtx, ThemeButton, useAuth } from './session.jsx';
 import { IconAward, IconCalendar, IconChart, IconGlobe, IconHomework, IconLesson, IconLogout, IconNote, IconPeople, IconQuiz, IconRoadmap, IconTicket } from './icons.jsx';
 import { Avatar } from './avatars.jsx';
+import { Icicles, Snow, Tree } from './winter.jsx';
+import { season } from './season.js';
+import SantaHat from './SantaHat.jsx';
 import Login from './pages/Login.jsx';
 import Schedule from './pages/Schedule.jsx';
 import Lessons from './pages/Lessons.jsx';
@@ -196,18 +199,22 @@ function Shell() {
   const rail = useRail();
   const unread = useNotifications(user);
   const leads = useNewLeads(user);
+  const { winter, holiday } = season();
   const badge = (to) => (to === '/homework' ? unread.homework : to === '/quizzes' ? unread.tests : to === '/site' ? leads : 0);
   return (
-    <div className={`shell ${rail.collapsed ? 'is-collapsed' : ''}`} style={{ '--rail-w': `${rail.collapsed ? RAIL_COLLAPSED : rail.width}px` }}>
+    <div className={`shell ${rail.collapsed ? 'is-collapsed' : ''} ${winter ? 'is-winter' : ''} ${holiday ? 'is-holiday' : ''}`} style={{ '--rail-w': `${rail.collapsed ? RAIL_COLLAPSED : rail.width}px` }}>
+      {winter && <Snow className="is-page" />}
       <aside className="rail">
+        {winter && <><Snow /><Icicles /></>}
         <RailResizer rail={rail} />
         <div className="rail-top">
           <NavLink to="/" className="wordmark" aria-label="Be Smart School, на головну">
             <span className="wordmark-full">
-              <span className="wordmark-be">BE</span>
+              <span className="wordmark-hat"><span className="wordmark-be">BE</span><SantaHat /></span>
               <span className="wordmark-stack"><span>Smart</span><span>School</span></span>
             </span>
-            <span className="wordmark-short" aria-hidden="true">BS</span>
+            <span className="wordmark-short" aria-hidden="true">BS<SantaHat /></span>
+            {holiday && <Tree />}
           </NavLink>
           <div className="rail-top-tools only-mobile">
             {/* На телефоні тести, сайт, статистика й замітки у верхній панелі (TOP_ON_MOBILE) */}
@@ -240,6 +247,7 @@ function Shell() {
             </NavLink>
           ))}
         </nav>
+        {holiday && <div className="rail-tree"><Tree /></div>}
         <div className="rail-foot">
           <NavLink to="/profile" className="rail-user" title={rail.collapsed ? user.name : undefined}>
             <Avatar user={user} />
